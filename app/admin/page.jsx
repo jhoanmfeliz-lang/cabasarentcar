@@ -490,7 +490,7 @@ export default function AdminPage() {
               src={ADMIN_LOGO_SRC}
               alt=""
               aria-hidden="true"
-              className="mb-3 h-16 w-16 rounded-2xl border border-orange-500/30 bg-white object-contain p-1.5"
+              className="mb-3 h-16 w-16 rounded-2xl border border-orange-500/30 bg-[#111111] object-contain p-1.5"
             />
             <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-orange-400 uppercase">
               <Lock className="h-3 w-3" /> Área Protegida
@@ -571,7 +571,7 @@ export default function AdminPage() {
               src={ADMIN_LOGO_SRC}
               alt=""
               aria-hidden="true"
-              className="h-12 w-12 rounded-xl border border-orange-500/30 bg-white object-contain p-1"
+              className="h-12 w-12 rounded-xl border border-orange-500/30 bg-[#111111] object-contain p-1"
             />
             <div>
               <h1 className="text-lg font-black tracking-wider uppercase">

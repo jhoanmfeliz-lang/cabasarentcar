@@ -101,6 +101,26 @@ const FORM_INICIAL = {
   reservas: [],
 };
 
+function IsotipoAdmin({ size = "md" }) {
+  const boxClass =
+    size === "lg"
+      ? "mb-3 h-16 w-16 rounded-2xl"
+      : "h-12 w-12 rounded-xl";
+
+  return (
+    <div
+      className={`overflow-hidden border border-orange-500/30 bg-[#111111] ${boxClass}`}
+    >
+      <img
+        src={ADMIN_LOGO_SRC}
+        alt=""
+        aria-hidden="true"
+        className="h-full w-full object-cover"
+      />
+    </div>
+  );
+}
+
 export default function AdminPage() {
   const [autenticado, setAutenticado] = useState(false);
   const [verificandoSesion, setVerificandoSesion] = useState(true);
@@ -486,12 +506,7 @@ export default function AdminPage() {
       <main className="flex min-h-screen items-center justify-center bg-[#050505] px-4 text-white selection:bg-orange-500 selection:text-black">
         <div className="w-full max-w-sm rounded-3xl border border-neutral-800 bg-[#0a0a0a] p-7 shadow-2xl">
           <div className="mb-6 flex flex-col items-center text-center">
-            <img
-              src={ADMIN_LOGO_SRC}
-              alt=""
-              aria-hidden="true"
-              className="mb-3 h-16 w-16 rounded-2xl border border-orange-500/30 bg-[#111111] object-contain p-1.5"
-            />
+            <IsotipoAdmin size="lg" />
             <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-orange-400 uppercase">
               <Lock className="h-3 w-3" /> Área Protegida
             </span>
@@ -567,12 +582,7 @@ export default function AdminPage() {
       <header className="border-b border-neutral-800 bg-[#0a0a0a]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <div className="flex items-center gap-3">
-            <img
-              src={ADMIN_LOGO_SRC}
-              alt=""
-              aria-hidden="true"
-              className="h-12 w-12 rounded-xl border border-orange-500/30 bg-[#111111] object-contain p-1"
-            />
+            <IsotipoAdmin size="md" />
             <div>
               <h1 className="text-lg font-black tracking-wider uppercase">
                 Panel Administrativo

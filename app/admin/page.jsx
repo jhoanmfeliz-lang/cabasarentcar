@@ -20,6 +20,8 @@ import {
   RefreshCw,
   ArrowLeft,
   Calendar,
+  LogOut,
+  Lock,
 } from "lucide-react";
 
 const CATEGORIAS = ["Sedán", "SUV", "Camioneta", "Compacto", "Lujo"];
@@ -28,6 +30,11 @@ const COMBUSTIBLES = ["Gasolina", "Híbrido", "Diésel", "Eléctrico"];
 const ESTADOS = ["Disponible", "Rentado", "Mantenimiento"];
 const MAX_DOCS_KB = 850;
 const STORAGE_GANANCIAS_KEY = "cabassa_margen_ganancia_vehiculos";
+
+const STORAGE_AUTH_KEY = "cabassa_admin_auth";
+const ADMIN_USER = "Rencar";
+const ADMIN_PASS = "cabasa2026";
+const ADMIN_LOGO_SRC = "/logocabasaadmin.png";
 
 function calcularPesoKb(imagenes) {
   const lista = Array.isArray(imagenes) ? imagenes.filter(Boolean) : [];
@@ -95,6 +102,12 @@ const FORM_INICIAL = {
 };
 
 export default function AdminPage() {
+  const [autenticado, setAutenticado] = useState(false);
+  const [verificandoSesion, setVerificandoSesion] = useState(true);
+  const [usuarioInput, setUsuarioInput] = useState("");
+  const [claveInput, setClaveInput] = useState("");
+  const [errorLogin, setErrorLogin] = useState("");
+
   const [vehiculos, setVehiculos] = useState([]);
   const [reservasPendientes, setReservasPendientes] = useState([]);
   const [gananciasPorVehiculo, setGananciasPorVehiculo] = useState({});
@@ -108,6 +121,42 @@ export default function AdminPage() {
 
   const [reservaDesde, setReservaDesde] = useState("");
   const [reservaHasta, setReservaHasta] = useState("");
+
+  useEffect(() => {
+    try {
+      const ok = sessionStorage.getItem(STORAGE_AUTH_KEY) === "true";
+      setAutenticado(ok);
+    } catch {
+      setAutenticado(false);
+    } finally {
+      setVerificandoSesion(false);
+    }
+  }, []);
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (usuarioInput.trim() === ADMIN_USER && claveInput === ADMIN_PASS) {
+      setErrorLogin("");
+      setAutenticado(true);
+      setClaveInput("");
+      try {
+        sessionStorage.setItem(STORAGE_AUTH_KEY, "true");
+      } catch {
+        // Ignorar
+      }
+    } else {
+      setErrorLogin("Usuario o contraseña incorrectos.");
+    }
+  };
+
+  const handleLogout = () => {
+    setAutenticado(false);
+    try {
+      sessionStorage.removeItem(STORAGE_AUTH_KEY);
+    } catch {
+      // Ignorar
+    }
+  };
 
   const cargarLocalStorage = () => {
     try {
@@ -141,9 +190,10 @@ export default function AdminPage() {
   };
 
   useEffect(() => {
+    if (!autenticado) return;
     cargarLocalStorage();
     cargarVehiculos();
-  }, []);
+  }, [autenticado]);
 
   const resetForm = () => {
     setForm(FORM_INICIAL);
@@ -423,15 +473,105 @@ export default function AdminPage() {
 
   const pesoActualKb = calcularPesoKb(fotosForm);
 
+  if (verificandoSesion) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#050505] text-xs font-bold tracking-wider text-neutral-400 uppercase">
+        Verificando acceso...
+      </main>
+    );
+  }
+
+  if (!autenticado) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#050505] px-4 text-white selection:bg-orange-500 selection:text-black">
+        <div className="w-full max-w-sm rounded-3xl border border-neutral-800 bg-[#0a0a0a] p-7 shadow-2xl">
+          <div className="mb-6 flex flex-col items-center text-center">
+            <img
+              src={ADMIN_LOGO_SRC}
+              alt=""
+              aria-hidden="true"
+              className="mb-3 h-16 w-16 rounded-2xl border border-orange-500/30 bg-white object-contain p-1.5"
+            />
+            <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-orange-400 uppercase">
+              <Lock className="h-3 w-3" /> Área Protegida
+            </span>
+            <h1 className="text-base font-black tracking-wider uppercase">
+              Acceso Administrativo
+            </h1>
+            <p className="mt-1 text-[11px] font-semibold tracking-widest text-neutral-400 uppercase">
+              Cabassa Rent Car
+            </p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-neutral-400 uppercase">
+                Usuario
+              </label>
+              <input
+                type="text"
+                value={usuarioInput}
+                onChange={(e) => setUsuarioInput(e.target.value)}
+                placeholder="Ingresa tu usuario"
+                autoComplete="username"
+                className="w-full rounded-xl border border-neutral-800 bg-[#111111] p-2.5 text-xs text-white outline-none focus:border-orange-500"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-neutral-400 uppercase">
+                Contraseña
+              </label>
+              <input
+                type="password"
+                value={claveInput}
+                onChange={(e) => setClaveInput(e.target.value)}
+                placeholder="••••••••"
+                autoComplete="current-password"
+                className="w-full rounded-xl border border-neutral-800 bg-[#111111] p-2.5 text-xs text-white outline-none focus:border-orange-500"
+                required
+              />
+            </div>
+
+            {errorLogin && (
+              <p className="rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-400">
+                {errorLogin}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-orange-500 py-3 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400"
+            >
+              Iniciar Sesión
+            </button>
+          </form>
+
+          <div className="mt-5 text-center">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-400 transition hover:text-orange-400"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Volver al catálogo</span>
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-[#050505] text-white selection:bg-orange-500 selection:text-black">
       <header className="border-b border-neutral-800 bg-[#0a0a0a]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
           <div className="flex items-center gap-3">
             <img
-              src="/logo.png"
-              alt="Cabassa Rent Car"
-              className="h-12 w-12 rounded-xl border border-orange-500/30 bg-black object-contain p-1"
+              src={ADMIN_LOGO_SRC}
+              alt=""
+              aria-hidden="true"
+              className="h-12 w-12 rounded-xl border border-orange-500/30 bg-white object-contain p-1"
             />
             <div>
               <h1 className="text-lg font-black tracking-wider uppercase">
@@ -443,13 +583,25 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <Link
-            href="/"
-            className="flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900 px-3.5 py-2 text-xs font-bold text-neutral-300 transition hover:border-orange-500 hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5 text-orange-500" />
-            <span>Ver Catálogo</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              className="flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-900 px-3.5 py-2 text-xs font-bold text-neutral-300 transition hover:border-orange-500 hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-orange-500" />
+              <span>Ver Catálogo</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-400 transition hover:bg-red-500 hover:text-white"
+              title="Cerrar sesión"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Salir</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -887,76 +1039,84 @@ export default function AdminPage() {
                           />
                         ) : (
                           <div className="flex h-full items-center justify-center text-neutral-600">
-                            <Car className="h-10 w-10 text-orange-500/40" />
+                            <Car className="h-10 w-10" />
                           </div>
                         )}
-                        {cantidadFotos > 0 && (
-                          <span className="absolute top-2 left-2 rounded-md bg-black/75 px-2 py-0.5 text-[10px] font-bold text-neutral-200">
-                            {cantidadFotos}{" "}
-                            {cantidadFotos === 1 ? "foto" : "fotos"}
+                        <span className="absolute top-2.5 left-2.5 rounded-lg bg-black/80 px-2.5 py-1 text-[10px] font-extrabold tracking-wider text-orange-400 uppercase">
+                          {v.categoría || "Vehículo"}
+                        </span>
+                        {cantidadFotos > 1 && (
+                          <span className="absolute top-2.5 right-2.5 rounded-lg bg-black/80 px-2 py-1 text-[10px] font-bold text-neutral-200">
+                            {cantidadFotos} fotos
                           </span>
                         )}
                       </div>
 
-                      <div className="mt-3 flex items-start justify-between">
-                        <div>
-                          <h4 className="font-extrabold text-white uppercase">
+                      <div className="mt-3.5 space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h4 className="text-sm font-black tracking-wide text-white uppercase">
                             {v.marca} {v.modelo}
                           </h4>
-                          <p className="text-[11px] font-semibold text-orange-500 uppercase">
-                            {v.categoría} ({v.año}) — ${v.precioDiario || 50}{" "}
-                            USD / día
-                          </p>
+                          <span className="text-sm font-black text-orange-500">
+                            ${Number(v.precioDiario) || 50}
+                            <span className="text-[10px] font-semibold text-neutral-400">
+                              /día
+                            </span>
+                          </span>
                         </div>
-                      </div>
 
-                      <div className="mt-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-extrabold text-emerald-400">
-                        Margen de ganancia: ${margenVehiculo} USD
-                      </div>
+                        <p className="text-[11px] text-neutral-400">
+                          {v.año} · {v.transmisión || "Automática"} ·{" "}
+                          {v.combustible || "Gasolina"} · {v.pasajeros || 5}{" "}
+                          pas.
+                        </p>
 
-                      <div className="mt-3 rounded-xl border border-neutral-800/80 bg-[#111111] p-2.5">
-                        <span className="block text-[10px] font-bold text-neutral-400 uppercase">
-                          Estado del Vehículo:
-                        </span>
-                        <div className="mt-1.5 flex gap-1.5">
-                          {ESTADOS.map((est) => (
-                            <button
-                              key={est}
-                              type="button"
-                              onClick={() => handleCambioEstadoRapido(v.id, est)}
-                              className={`flex-1 rounded-lg py-1 text-[10px] font-extrabold tracking-wider uppercase transition ${
-                                v.estado === est
-                                  ? est === "Disponible"
-                                    ? "bg-emerald-500 text-black"
-                                    : est === "Rentado"
-                                    ? "bg-amber-500 text-black"
-                                    : "bg-red-500 text-white"
-                                  : "border border-neutral-800 bg-neutral-900 text-neutral-400 hover:text-white"
-                              }`}
-                            >
-                              {est}
-                            </button>
-                          ))}
-                        </div>
+                        <p className="text-[11px] font-semibold text-emerald-400">
+                          Generado: ${margenVehiculo} USD
+                        </p>
+
+                        {Array.isArray(v.reservas) && v.reservas.length > 0 && (
+                          <div className="pt-1 text-[11px] text-amber-400">
+                            Fechas ocupadas: {v.reservas.length} rango(s)
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between border-t border-neutral-800/80 pt-3">
-                      <button
-                        type="button"
-                        onClick={() => handleStartEdit(v)}
-                        className="flex items-center gap-1.5 text-xs font-bold text-orange-400 hover:text-orange-300"
+                    <div className="mt-4 space-y-2.5 border-t border-neutral-800/80 pt-3">
+                      <select
+                        value={v.estado || "Disponible"}
+                        onChange={(e) =>
+                          handleCambioEstadoRapido(v.id, e.target.value)
+                        }
+                        className="w-full rounded-xl border border-neutral-800 bg-[#111111] px-3 py-2 text-xs font-bold text-white outline-none focus:border-orange-500"
                       >
-                        <Edit className="h-3.5 w-3.5" /> Editar
-                      </button>
+                        {ESTADOS.map((est) => (
+                          <option key={est} value={est}>
+                            Estado: {est}
+                          </option>
+                        ))}
+                      </select>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(v.id)}
-                        className="flex items-center gap-1.5 text-xs font-bold text-red-500 hover:text-red-400"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" /> Eliminar
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleStartEdit(v)}
+                          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-neutral-700 bg-neutral-900 py-2 text-xs font-bold text-white transition hover:border-orange-500 hover:text-orange-400"
+                        >
+                          <Edit className="h-3.5 w-3.5" />
+                          <span>Editar</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(v.id)}
+                          className="flex items-center justify-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-400 transition hover:bg-red-500 hover:text-white"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Eliminar</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );

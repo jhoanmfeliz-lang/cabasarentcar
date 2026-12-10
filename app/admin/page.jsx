@@ -104,18 +104,18 @@ const FORM_INICIAL = {
 function IsotipoAdmin({ size = "md" }) {
   const boxClass =
     size === "lg"
-      ? "mb-3 h-16 w-16 rounded-2xl"
-      : "h-12 w-12 rounded-xl";
+      ? "mb-3 h-20 w-20 rounded-2xl p-2"
+      : "h-14 w-14 rounded-xl p-1.5";
 
   return (
     <div
-      className={`overflow-hidden border border-orange-500/30 bg-[#111111] ${boxClass}`}
+      className={`flex shrink-0 items-center justify-center overflow-hidden border border-orange-500/30 bg-[#111111] ${boxClass}`}
     >
       <img
         src={ADMIN_LOGO_SRC}
         alt=""
         aria-hidden="true"
-        className="h-full w-full object-cover"
+        className="h-full w-full object-contain object-center"
       />
     </div>
   );

@@ -154,11 +154,13 @@ export default function AdminPage() {
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [vistaActiva, setVistaActiva] = useState("flota");
   const [calculadoraFlotante, setCalculadoraFlotante] = useState(false);
-  const [mesSeleccionado, setMesSeleccionado] = useState(() =>
-    new Date().toISOString().slice(0, 7)
-  );
+  const [mesSeleccionado, setMesSeleccionado] = useState("");
 
   const menuRef = useRef(null);
+
+  useEffect(() => {
+    setMesSeleccionado(new Date().toISOString().slice(0, 7));
+  }, []);
 
   // Estado de Calculadora
   const [calcDisplay, setCalcDisplay] = useState("0");
@@ -995,7 +997,7 @@ export default function AdminPage() {
                       ? "bg-red-500/20 text-red-500 hover:bg-red-500 hover:text-white"
                       : esOp
                       ? "bg-orange-500/20 text-orange-500 hover:bg-orange-500 hover:text-black"
-                      : theme.btnSecondary
+                      : `${theme.subCard} hover:border-orange-500`
                   }`}
                 >
                   {btn}
@@ -1005,7 +1007,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={handleCalcEqual}
-              className="col-span-4 rounded-xl bg-orange-500 py-2.5 text-xs font-black text-black uppercase transition hover:bg-orange-400"
+              className="col-span-4 mt-1 rounded-xl bg-orange-500 py-2.5 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400"
             >
               = Calcular
             </button>
@@ -1013,239 +1015,168 @@ export default function AdminPage() {
         </div>
       )}
 
-      <section className="mx-auto max-w-6xl space-y-8 px-6 py-8">
-        {vistaActiva === "ganancias" ? (
-          /* VISTA DEDICADA: GANANCIAS DEL MES Y GENERAL */
-          <div className="space-y-6">
-            <div
-              className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-6 ${theme.card}`}
-            >
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/15 px-3 py-1 text-[10px] font-extrabold tracking-wider text-orange-500 uppercase">
-                  <BarChart3 className="h-3.5 w-3.5" /> Reporte Financiero
-                </span>
-                <h2 className="mt-2 text-xl font-black tracking-wide uppercase">
-                  Ganancias del Mes y General
-                </h2>
-                <p className={`text-xs ${theme.muted}`}>
-                  Consulta el rendimiento mensual por unidad y el acumulado
-                  general de la flota.
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <label className={`text-xs font-bold uppercase ${theme.label}`}>
-                  Período:
-                </label>
-                <input
-                  type="month"
-                  value={mesSeleccionado}
-                  onChange={(e) => setMesSeleccionado(e.target.value)}
-                  className={`rounded-xl border px-3.5 py-2 text-xs font-bold outline-none focus:border-orange-500 ${theme.input}`}
-                />
-              </div>
+      {vistaActiva === "ganancias" ? (
+        <section className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+          <div
+            className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 ${theme.card}`}
+          >
+            <div>
+              <h2 className="flex items-center gap-2 text-base font-black tracking-wider uppercase">
+                <BarChart3 className="h-5 w-5 text-orange-500" />
+                <span>Ganancias del Mes y Rendimiento</span>
+              </h2>
+              <p className={`mt-1 text-xs ${theme.muted}`}>
+                Consulta cuánto ha generado cada vehículo en el mes seleccionado
+                y su aporte al total general.
+              </p>
             </div>
 
-            {/* 4 TARJETAS DE MÉTRICAS PRINCIPALES */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className={`rounded-2xl border p-5 ${theme.card}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-[11px] font-bold uppercase ${theme.muted}`}>
-                    Ganancia del Mes
-                  </span>
-                  <DollarSign className="h-4 w-4 text-emerald-500" />
-                </div>
-                <p className="mt-2 text-2xl font-black text-emerald-500">
-                  ${resumenMensual.totalMes} USD
-                </p>
-                <p className={`mt-1 text-[11px] ${theme.muted}`}>
-                  {resumenMensual.cantidadRentas} renta(s) en {mesSeleccionado}
-                </p>
-              </div>
-
-              <div className={`rounded-2xl border p-5 ${theme.card}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-[11px] font-bold uppercase ${theme.muted}`}>
-                    Ganancia General
-                  </span>
-                  <TrendingUp className="h-4 w-4 text-orange-500" />
-                </div>
-                <p className="mt-2 text-2xl font-black text-orange-500">
-                  ${margenTotalFlota} USD
-                </p>
-                <p className={`mt-1 text-[11px] ${theme.muted}`}>
-                  Acumulado histórico de toda la flota
-                </p>
-              </div>
-
-              <div className={`rounded-2xl border p-5 ${theme.card}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-[11px] font-bold uppercase ${theme.muted}`}>
-                    Promedio por Renta
-                  </span>
-                  <BarChart3 className="h-4 w-4 text-orange-500" />
-                </div>
-                <p className="mt-2 text-2xl font-black">
-                  ${resumenMensual.promedioRenta} USD
-                </p>
-                <p className={`mt-1 text-[11px] ${theme.muted}`}>
-                  Ticket promedio del mes seleccionado
-                </p>
-              </div>
-
-              <div className={`rounded-2xl border p-5 ${theme.card}`}>
-                <div className="flex items-center justify-between">
-                  <span className={`text-[11px] font-bold uppercase ${theme.muted}`}>
-                    Líder del Mes
-                  </span>
-                  <Award className="h-4 w-4 text-amber-500" />
-                </div>
-                <p className="mt-2 truncate text-lg font-black uppercase">
-                  {resumenMensual.vehiculoLider
-                    ? resumenMensual.vehiculoLider.nombre
-                    : "Sin movimientos"}
-                </p>
-                <p className="mt-1 text-[11px] font-semibold text-emerald-500">
-                  {resumenMensual.vehiculoLider
-                    ? `$${resumenMensual.vehiculoLider.generadoMes} USD (${resumenMensual.vehiculoLider.porcentajeMes}%)`
-                    : "Aún sin rentas en este mes"}
-                </p>
-              </div>
-            </div>
-
-            {/* DESGLOSE ESTÉTICO POR VEHÍCULO */}
-            <div className={`rounded-2xl border p-6 ${theme.card}`}>
-              <div className="mb-5 flex items-center justify-between border-b border-neutral-800/30 pb-4">
-                <h3 className="text-sm font-extrabold tracking-wider text-orange-500 uppercase">
-                  Desglose por Vehículo ({resumenMensual.porVehiculo.length})
-                </h3>
-                <span className={`text-xs ${theme.muted}`}>
-                  Participación mensual y acumulado general
-                </span>
-              </div>
-
-              {resumenMensual.porVehiculo.length === 0 ? (
-                <p className={`py-6 text-center text-xs ${theme.muted}`}>
-                  No hay vehículos registrados en la flota.
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                  {resumenMensual.porVehiculo.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`rounded-2xl border p-4 transition hover:border-orange-500/50 ${theme.subCard}`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <span className="rounded-md bg-orange-500/15 px-2 py-0.5 text-[10px] font-extrabold text-orange-500 uppercase">
-                            {item.categoria}
-                          </span>
-                          <h4 className="mt-1.5 text-sm font-black tracking-wide uppercase">
-                            {item.nombre} {item.año ? `· ${item.año}` : ""}
-                          </h4>
-                        </div>
-
-                        <div className="text-right">
-                          <p className="text-[10px] font-bold uppercase text-neutral-400">
-                            Mes ({mesSeleccionado})
-                          </p>
-                          <p className="text-base font-black text-emerald-500">
-                            ${item.generadoMes} USD
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-3.5">
-                        <div className="mb-1 flex items-center justify-between text-[11px]">
-                          <span className={theme.muted}>
-                            Ganancia general: ${item.generadoHistorico} USD
-                          </span>
-                          <span className="font-bold text-orange-500">
-                            {item.porcentajeMes}% del mes
-                          </span>
-                        </div>
-                        <div
-                          className={`h-2 w-full overflow-hidden rounded-full ${theme.track}`}
-                        >
-                          <div
-                            style={{ width: `${item.porcentajeMes}%` }}
-                            className="h-full rounded-full bg-orange-500 transition-all duration-300"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="mes-ganancias"
+                className={`text-xs font-bold uppercase ${theme.label}`}
+              >
+                Mes:
+              </label>
+              <input
+                id="mes-ganancias"
+                type="month"
+                value={mesSeleccionado}
+                onChange={(e) => setMesSeleccionado(e.target.value)}
+                className={`rounded-xl border px-3 py-2 text-xs font-bold outline-none focus:border-orange-500 ${theme.dateInput}`}
+              />
             </div>
           </div>
-        ) : (
-          /* VISTA PRINCIPAL: RESERVAS PENDIENTES, FORMULARIO Y FLOTA */
-          <>
-            {/* RESERVAS POR CONFIRMAR DESDE CATÁLOGO */}
-            {reservasPendientes.length > 0 && (
-              <div
-                className={`rounded-2xl border border-orange-500/40 p-6 ${theme.card}`}
-              >
-                <h2 className="text-sm font-extrabold tracking-wider text-orange-500 uppercase">
-                  Reservas por Confirmar ({reservasPendientes.length})
-                </h2>
 
-                <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
-                  {reservasPendientes.map((res) => (
-                    <div
-                      key={res.id}
-                      className={`flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center ${theme.subCard}`}
-                    >
-                      <div className="space-y-1">
-                        <p className="text-xs font-extrabold uppercase">
-                          {res.marca} {res.modelo} · ${res.monto} USD
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className={`rounded-2xl border p-5 ${theme.card}`}>
+              <div className="flex items-center justify-between text-xs font-bold uppercase">
+                <span className={theme.muted}>Total del Mes</span>
+                <DollarSign className="h-4 w-4 text-orange-500" />
+              </div>
+              <p className="mt-2 text-2xl font-black text-orange-500">
+                ${resumenMensual.totalMes} USD
+              </p>
+              <p className={`mt-1 text-[11px] ${theme.muted}`}>
+                {resumenMensual.cantidadRentas} renta(s) confirmada(s)
+              </p>
+            </div>
+
+            <div className={`rounded-2xl border p-5 ${theme.card}`}>
+              <div className="flex items-center justify-between text-xs font-bold uppercase">
+                <span className={theme.muted}>Ganancia General</span>
+                <TrendingUp className="h-4 w-4 text-emerald-500" />
+              </div>
+              <p className="mt-2 text-2xl font-black text-emerald-500">
+                ${margenTotalFlota} USD
+              </p>
+              <p className={`mt-1 text-[11px] ${theme.muted}`}>
+                Acumulado histórico de la flota
+              </p>
+            </div>
+
+            <div className={`rounded-2xl border p-5 ${theme.card}`}>
+              <div className="flex items-center justify-between text-xs font-bold uppercase">
+                <span className={theme.muted}>Promedio por Renta</span>
+                <BarChart3 className="h-4 w-4 text-sky-400" />
+              </div>
+              <p className="mt-2 text-2xl font-black">
+                ${resumenMensual.promedioRenta} USD
+              </p>
+              <p className={`mt-1 text-[11px] ${theme.muted}`}>
+                En {mesSeleccionado || "mes actual"}
+              </p>
+            </div>
+
+            <div className={`rounded-2xl border p-5 ${theme.card}`}>
+              <div className="flex items-center justify-between text-xs font-bold uppercase">
+                <span className={theme.muted}>Vehículo Líder</span>
+                <Award className="h-4 w-4 text-amber-400" />
+              </div>
+              <p className="mt-2 truncate text-base font-black">
+                {resumenMensual.vehiculoLider
+                  ? resumenMensual.vehiculoLider.nombre
+                  : "Sin rentas aún"}
+              </p>
+              <p className="mt-1 text-[11px] font-bold text-orange-500">
+                {resumenMensual.vehiculoLider
+                  ? `$${resumenMensual.vehiculoLider.generadoMes} USD en el mes`
+                  : "Confirma reservas para ver líderes"}
+              </p>
+            </div>
+          </div>
+
+          <div className={`rounded-2xl border p-6 ${theme.card}`}>
+            <h3 className="mb-4 text-xs font-black tracking-wider uppercase">
+              Desglose por Vehículo ({mesSeleccionado || "Mes actual"})
+            </h3>
+
+            {resumenMensual.porVehiculo.length === 0 ? (
+              <p className={`text-xs ${theme.muted}`}>
+                No hay vehículos registrados todavía.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {resumenMensual.porVehiculo.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl border p-4 ${theme.subCard}`}
+                  >
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-black">
+                          {item.nombre}{" "}
+                          <span className={`text-xs font-normal ${theme.muted}`}>
+                            ({item.año || "S/A"} · {item.categoria})
+                          </span>
                         </p>
                         <p className={`text-[11px] ${theme.muted}`}>
-                          {res.dias} días · {res.desde} al {res.hasta} (Hábil
-                          desde {sumarDiasISO(res.hasta, 2)})
+                          Histórico acumulado: ${item.generadoHistorico} USD
                         </p>
-                        {res.lugarFecha && (
-                          <p className="text-[11px] text-orange-500">
-                            {res.lugarFecha}
-                          </p>
-                        )}
                       </div>
 
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={confirmandoId === res.id}
-                          onClick={() => confirmarReservaPendiente(res)}
-                          className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-black uppercase transition hover:bg-emerald-400"
-                        >
-                          {confirmandoId === res.id ? "..." : "Confirmar"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => descartarReservaPendiente(res.id)}
-                          className={`rounded-xl border px-3 py-2 text-xs font-bold ${theme.btnSecondary}`}
-                        >
-                          Quitar
-                        </button>
+                      <div className="text-right">
+                        <p className="text-sm font-black text-orange-500">
+                          ${item.generadoMes} USD
+                        </p>
+                        <p className={`text-[11px] font-bold ${theme.muted}`}>
+                          {item.porcentajeMes}% del mes
+                        </p>
                       </div>
                     </div>
-                  ))}
-                </div>
+
+                    <div
+                      className={`h-2 w-full overflow-hidden rounded-full ${theme.track}`}
+                    >
+                      <div
+                        className="h-full rounded-full bg-orange-500 transition-all duration-300"
+                        style={{
+                          width: `${Math.min(100, item.porcentajeMes)}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
-
-            {/* FORMULARIO DE CREAR / EDITAR */}
+          </div>
+        </section>
+      ) : (
+        <section className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-6 py-8 lg:grid-cols-3">
+          {/* COLUMNA IZQUIERDA: FORMULARIO */}
+          <div className="lg:col-span-1">
             <div className={`rounded-2xl border p-6 ${theme.card}`}>
-              <div className="flex items-center justify-between border-b border-neutral-800/30 pb-4">
-                <h2 className="flex items-center gap-2 text-sm font-extrabold tracking-wider text-orange-500 uppercase">
+              <div className="mb-5 flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-sm font-black tracking-wider uppercase">
                   {editandoId ? (
                     <>
-                      <Edit className="h-4 w-4" /> Editar Vehículo Existente
+                      <Edit className="h-4 w-4 text-orange-500" />
+                      <span>Editar Vehículo</span>
                     </>
                   ) : (
                     <>
-                      <Plus className="h-4 w-4" /> Agregar Nuevo Vehículo
+                      <Plus className="h-4 w-4 text-orange-500" />
+                      <span>Agregar Vehículo</span>
                     </>
                   )}
                 </h2>
@@ -1253,74 +1184,92 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={resetForm}
-                    className={`flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold ${theme.btnSecondary}`}
+                    className="flex items-center gap-1 text-xs font-semibold text-neutral-400 hover:text-white"
                   >
-                    <X className="h-3.5 w-3.5" /> Cancelar Edición
+                    <X className="h-3.5 w-3.5" /> Cancelar
                   </button>
                 )}
               </div>
 
-              <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label
-                      className={`mb-1 block text-xs font-semibold uppercase ${theme.label}`}
+                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
                     >
                       Marca
                     </label>
                     <input
                       type="text"
-                      placeholder="Ej: Toyota"
+                      required
+                      placeholder="Ej. Toyota"
                       value={form.marca}
                       onChange={(e) =>
                         setForm({ ...form, marca: e.target.value })
                       }
                       className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                      required
                     />
                   </div>
-
                   <div>
                     <label
-                      className={`mb-1 block text-xs font-semibold uppercase ${theme.label}`}
+                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
                     >
                       Modelo
                     </label>
                     <input
                       type="text"
-                      placeholder="Ej: Corolla"
+                      required
+                      placeholder="Ej. Corolla"
                       value={form.modelo}
                       onChange={(e) =>
                         setForm({ ...form, modelo: e.target.value })
                       }
                       className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                      required
                     />
                   </div>
+                </div>
 
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label
-                      className={`mb-1 block text-xs font-semibold uppercase ${theme.label}`}
+                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
                     >
                       Año
                     </label>
                     <input
                       type="number"
-                      placeholder="Ej: 2023"
+                      required
+                      placeholder="2024"
                       value={form.año}
                       onChange={(e) =>
                         setForm({ ...form, año: e.target.value })
                       }
                       className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
+                    >
+                      Precio / Día ($ USD)
+                    </label>
+                    <input
+                      type="number"
                       required
+                      min="1"
+                      value={form.precioDiario}
+                      onChange={(e) =>
+                        setForm({ ...form, precioDiario: e.target.value })
+                      }
+                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label
-                      className={`mb-1 block text-xs font-semibold uppercase ${theme.label}`}
+                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
                     >
                       Categoría
                     </label>
@@ -1331,37 +1280,18 @@ export default function AdminPage() {
                       }
                       className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
                     >
-                      {CATEGORIAS.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
+                      {CATEGORIAS.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
                         </option>
                       ))}
                     </select>
                   </div>
-
                   <div>
                     <label
-                      className={`mb-1 block text-xs font-semibold uppercase ${theme.label}`}
+                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
                     >
-                      Precio Diario ($ USD)
-                    </label>
-                    <input
-                      type="number"
-                      placeholder="Ej: 50"
-                      value={form.precioDiario}
-                      onChange={(e) =>
-                        setForm({ ...form, precioDiario: e.target.value })
-                      }
-                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                      required
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      className={`mb-1 block text-xs font-semibold uppercase ${theme.label}`}
-                    >
-                      Estado
+                      Estado Inicial
                     </label>
                     <select
                       value={form.estado}
@@ -1377,33 +1307,12 @@ export default function AdminPage() {
                       ))}
                     </select>
                   </div>
-
-                  <div>
-                    <label
-                      className={`mb-1 block text-xs font-semibold uppercase ${theme.label}`}
-                    >
-                      Fotos (Máx. 2)
-                    </label>
-                    <label
-                      className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed p-2.5 text-xs font-bold hover:border-orange-500 ${theme.subCard}`}
-                    >
-                      <Upload className="h-3.5 w-3.5 text-orange-500" />
-                      <span>Subir ({fotosForm.length}/2)</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={handleFotosUpload}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-3 gap-2">
                   <div>
                     <label
-                      className={`mb-1 block text-xs font-semibold uppercase ${theme.label}`}
+                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
                     >
                       Transmisión
                     </label>
@@ -1412,7 +1321,7 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setForm({ ...form, transmisión: e.target.value })
                       }
-                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                      className={`w-full rounded-xl border p-2 text-xs outline-none focus:border-orange-500 ${theme.input}`}
                     >
                       {TRANSMISIONES.map((tr) => (
                         <option key={tr} value={tr}>
@@ -1421,10 +1330,9 @@ export default function AdminPage() {
                       ))}
                     </select>
                   </div>
-
                   <div>
                     <label
-                      className={`mb-1 block text-xs font-semibold uppercase ${theme.label}`}
+                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
                     >
                       Combustible
                     </label>
@@ -1433,7 +1341,7 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setForm({ ...form, combustible: e.target.value })
                       }
-                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                      className={`w-full rounded-xl border p-2 text-xs outline-none focus:border-orange-500 ${theme.input}`}
                     >
                       {COMBUSTIBLES.map((cb) => (
                         <option key={cb} value={cb}>
@@ -1442,10 +1350,9 @@ export default function AdminPage() {
                       ))}
                     </select>
                   </div>
-
                   <div>
                     <label
-                      className={`mb-1 block text-xs font-semibold uppercase ${theme.label}`}
+                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
                     >
                       Pasajeros
                     </label>
@@ -1457,300 +1364,376 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setForm({ ...form, pasajeros: e.target.value })
                       }
-                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                      className={`w-full rounded-xl border p-2 text-xs outline-none focus:border-orange-500 ${theme.input}`}
                     />
                   </div>
                 </div>
 
-                <div className={`rounded-xl border p-4 ${theme.subCard}`}>
-                  <span className="flex items-center gap-2 text-xs font-bold text-orange-500 uppercase">
-                    <Calendar className="h-4 w-4" /> Registrar Fechas Ocupadas
-                    (+1 día de margen automático)
-                  </span>
-
-                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div>
-                      <label
-                        className={`mb-1 block text-[10px] uppercase ${theme.label}`}
-                      >
-                        Desde:
-                      </label>
-                      <input
-                        type="date"
-                        value={reservaDesde}
-                        onChange={(e) => setReservaDesde(e.target.value)}
-                        className={`w-full rounded-xl border p-2 text-xs outline-none focus:border-orange-500 ${theme.dateInput}`}
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        className={`mb-1 block text-[10px] uppercase ${theme.label}`}
-                      >
-                        Hasta (entrega):
-                      </label>
-                      <input
-                        type="date"
-                        value={reservaHasta}
-                        onChange={(e) => setReservaHasta(e.target.value)}
-                        className={`w-full rounded-xl border p-2 text-xs outline-none focus:border-orange-500 ${theme.dateInput}`}
-                      />
-                    </div>
-
-                    <div className="flex items-end">
-                      <button
-                        type="button"
-                        onClick={agregarReservaAlForm}
-                        className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-orange-500/40 bg-orange-500/10 text-xs font-bold text-orange-500 hover:bg-orange-500 hover:text-black"
-                      >
-                        <Plus className="h-3.5 w-3.5" /> Agregar Fecha
-                      </button>
-                    </div>
+                {/* FOTOS DEL VEHÍCULO (MÁXIMO 2) */}
+                <div>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label className={`text-xs font-semibold ${theme.label}`}>
+                      Fotos del Vehículo (Máx. 2)
+                    </label>
+                    <span className={`text-[11px] ${theme.muted}`}>
+                      {fotosForm.length}/2 · ~{pesoActualKb} KB
+                    </span>
                   </div>
 
-                  {avisoReserva && (
-                    <p className="mt-2 text-xs font-semibold text-amber-500">
-                      {avisoReserva}
+                  <label
+                    className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed p-3 text-xs transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
+                  >
+                    <Upload className="h-4 w-4 text-orange-500" />
+                    <span>
+                      {fotosForm.length >= 2
+                        ? "Máximo de 2 fotos alcanzado"
+                        : "Subir foto(s) desde galería"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      disabled={fotosForm.length >= 2}
+                      onChange={handleFotosUpload}
+                      className="hidden"
+                    />
+                  </label>
+
+                  {avisoPeso && (
+                    <p className="mt-1.5 text-xs font-medium text-amber-400">
+                      {avisoPeso}
                     </p>
                   )}
 
-                  {Array.isArray(form.reservas) && form.reservas.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-2 pt-2">
-                      {form.reservas.map((r, idx) => (
-                        <span
+                  {fotosForm.length > 0 && (
+                    <div className="mt-3 grid grid-cols-2 gap-2.5">
+                      {fotosForm.map((fotoSrc, idx) => (
+                        <div
                           key={idx}
-                          className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1 text-xs ${theme.card}`}
+                          className={`relative overflow-hidden rounded-xl border ${theme.subCard}`}
                         >
-                          <Calendar className="h-3 w-3 text-orange-500" />
-                          {r.desde} al {r.hasta} ·{" "}
-                          <strong className="text-emerald-500">
-                            Hábil: {sumarDiasISO(r.hasta, 2)}
-                          </strong>
+                          <img
+                            src={fotoSrc}
+                            alt={`Vista previa ${idx + 1}`}
+                            className="h-24 w-full object-cover"
+                          />
+                          <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-orange-400">
+                            {idx === 0 ? "Principal" : "Foto 2"}
+                          </span>
                           <button
                             type="button"
-                            onClick={() => quitarReserva(idx)}
-                            className="text-neutral-500 hover:text-red-500"
-                            title="Quitar rango"
+                            onClick={() => quitarFoto(idx)}
+                            className="absolute top-1.5 right-1.5 rounded-full bg-black/75 p-1 text-white hover:bg-red-500"
+                            title="Quitar foto"
                           >
-                            <X className="h-3.5 w-3.5" />
+                            <X className="h-3 w-3" />
                           </button>
-                        </span>
+                        </div>
                       ))}
                     </div>
                   )}
                 </div>
 
-                {fotosForm.length > 0 && (
-                  <div className="space-y-2 pt-1">
-                    <div
-                      className={`flex flex-wrap items-center justify-between gap-2 text-[11px] ${theme.muted}`}
-                    >
-                      <span>
-                        Peso estimado en BD:{" "}
-                        <strong
-                          className={
-                            pesoActualKb > 700
-                              ? "text-amber-500"
-                              : "text-emerald-500"
-                          }
-                        >
-                          ~{pesoActualKb} KB
-                        </strong>{" "}
-                        / {MAX_DOCS_KB} KB máx.
-                      </span>
-                    </div>
+                {/* BLOQUEO DE FECHAS / RESERVAS */}
+                <div className={`rounded-xl border p-3.5 ${theme.subCard}`}>
+                  <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-orange-400">
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>Rentas / Fechas Bloqueadas (+2 días buffer)</span>
+                  </div>
 
-                    <div className="flex flex-wrap gap-3">
-                      {fotosForm.map((foto, idx) => (
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label
+                        className={`mb-1 block text-[11px] ${theme.muted}`}
+                      >
+                        Desde
+                      </label>
+                      <input
+                        type="date"
+                        value={reservaDesde}
+                        onChange={(e) => setReservaDesde(e.target.value)}
+                        className={`w-full rounded-lg border p-2 text-xs outline-none focus:border-orange-500 ${theme.dateInput}`}
+                      />
+                    </div>
+                    <div>
+                      <label
+                        className={`mb-1 block text-[11px] ${theme.muted}`}
+                      >
+                        Hasta
+                      </label>
+                      <input
+                        type="date"
+                        value={reservaHasta}
+                        onChange={(e) => setReservaHasta(e.target.value)}
+                        className={`w-full rounded-lg border p-2 text-xs outline-none focus:border-orange-500 ${theme.dateInput}`}
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={agregarReservaAlForm}
+                    className={`mt-2.5 w-full rounded-lg border py-2 text-xs font-bold transition hover:border-orange-500 hover:text-orange-400 ${theme.btnSecondary}`}
+                  >
+                    + Bloquear Rango de Renta
+                  </button>
+
+                  {avisoReserva && (
+                    <p className="mt-1.5 text-[11px] text-amber-400">
+                      {avisoReserva}
+                    </p>
+                  )}
+
+                  {Array.isArray(form.reservas) && form.reservas.length > 0 && (
+                    <div className="mt-3 space-y-1.5">
+                      {form.reservas.map((r, idx) => (
                         <div
                           key={idx}
-                          className={`relative h-28 w-40 overflow-hidden rounded-xl border ${theme.subCard}`}
+                          className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-[11px] ${theme.card}`}
                         >
-                          <img
-                            src={foto}
-                            alt={`Foto ${idx + 1}`}
-                            className="h-full w-full object-cover"
-                          />
-                          <span className="absolute bottom-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-orange-400">
-                            {idx === 0 ? "Portada" : "Foto 2"}
-                          </span>
+                          <div>
+                            <span className="font-semibold">
+                              {r.desde} → {r.hasta}
+                            </span>
+                            <span className="ml-1.5 text-emerald-400">
+                              (Libre:{" "}
+                              {r.habilDesde || sumarDiasISO(r.hasta, 2)})
+                            </span>
+                          </div>
                           <button
                             type="button"
-                            onClick={() => quitarFoto(idx)}
-                            className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/80 text-white hover:bg-red-500"
+                            onClick={() => quitarReserva(idx)}
+                            className="text-neutral-400 hover:text-red-400"
+                            title="Quitar rango"
                           >
                             <X className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       ))}
                     </div>
-                  </div>
-                )}
-
-                {avisoPeso && (
-                  <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-500">
-                    {avisoPeso}
-                  </p>
-                )}
+                  )}
+                </div>
 
                 <button
                   type="submit"
                   disabled={guardando}
-                  className="flex items-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-xs font-extrabold tracking-wider text-black uppercase transition hover:bg-orange-400"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400 disabled:opacity-60"
                 >
-                  {guardando ? (
-                    <>
-                      <RefreshCw className="h-4 w-4 animate-spin" /> Guardando...
-                    </>
-                  ) : editandoId ? (
-                    <>
-                      <CheckCircle className="h-4 w-4" /> Actualizar Vehículo
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="h-4 w-4" /> Guardar en Flota
-                    </>
-                  )}
+                  <CheckCircle className="h-4 w-4" />
+                  <span>
+                    {guardando
+                      ? "Guardando..."
+                      : editandoId
+                      ? "Guardar Cambios"
+                      : "Publicar Vehículo"}
+                  </span>
                 </button>
               </form>
             </div>
+          </div>
 
-            {/* LISTADO DE VEHÍCULOS */}
-            <div className="space-y-4">
-              <h3
-                className={`text-xs font-extrabold tracking-widest uppercase ${theme.muted}`}
-              >
-                Flota Registrada ({vehiculos.length})
-              </h3>
+          {/* COLUMNA DERECHA: RESERVAS PENDIENTES + FLOTA */}
+          <div className="space-y-6 lg:col-span-2">
+            {reservasPendientes.length > 0 && (
+              <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-5">
+                <h2 className="mb-3 flex items-center gap-2 text-xs font-black tracking-wider text-amber-400 uppercase">
+                  <Calendar className="h-4 w-4" />
+                  <span>
+                    Reservas por Confirmar ({reservasPendientes.length})
+                  </span>
+                </h2>
+
+                <div className="space-y-2.5">
+                  {reservasPendientes.map((res) => (
+                    <div
+                      key={res.id}
+                      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 ${theme.card}`}
+                    >
+                      <div className="text-xs">
+                        <p className="font-black">
+                          {res.marca} {res.modelo}{" "}
+                          <span className="ml-1 text-orange-400">
+                            (${res.monto} USD · {res.dias} día
+                            {res.dias === 1 ? "" : "s"})
+                          </span>
+                        </p>
+                        <p className={`mt-0.5 ${theme.muted}`}>
+                          Renta:{" "}
+                          <span className="font-semibold">
+                            {res.desde} → {res.hasta}
+                          </span>{" "}
+                          · Disponible:{" "}
+                          <span className="font-semibold text-emerald-400">
+                            {res.habilDesde || sumarDiasISO(res.hasta, 2)}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={confirmandoId === res.id}
+                          onClick={() => confirmarReservaPendiente(res)}
+                          className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-black text-black transition hover:bg-emerald-400 disabled:opacity-50"
+                        >
+                          {confirmandoId === res.id
+                            ? "Confirmando..."
+                            : "Confirmar Renta"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => descartarReservaPendiente(res.id)}
+                          className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition hover:border-red-500 hover:text-red-400 ${theme.btnSecondary}`}
+                        >
+                          Descartar
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className={`rounded-2xl border p-6 ${theme.card}`}>
+              <div className="mb-5 flex items-center justify-between">
+                <h2 className="text-sm font-black tracking-wider uppercase">
+                  Flota Registrada ({vehiculos.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    cargarLocalStorage();
+                    cargarVehiculos();
+                  }}
+                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Actualizar
+                </button>
+              </div>
 
               {loading ? (
-                <p className={`text-xs ${theme.muted}`}>Cargando flota...</p>
+                <div className={`py-12 text-center text-xs ${theme.muted}`}>
+                  Cargando vehículos...
+                </div>
               ) : vehiculos.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-neutral-800 p-8 text-center text-xs text-neutral-500">
-                  No hay vehículos registrados aún. Agrega uno usando el
-                  formulario.
+                <div
+                  className={`rounded-xl border border-dashed py-12 text-center text-xs ${theme.subCard} ${theme.muted}`}
+                >
+                  Aún no hay vehículos registrados. Usa el formulario para agregar
+                  el primero.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-4">
                   {vehiculos.map((v) => {
-                    const portada =
-                      (Array.isArray(v.imagenes) && v.imagenes[0]) ||
-                      v.imagenUrl ||
-                      "";
-                    const cantidadFotos =
+                    const fotosVehiculo =
                       Array.isArray(v.imagenes) && v.imagenes.length > 0
-                        ? v.imagenes.filter(Boolean).length
-                        : portada
-                        ? 1
-                        : 0;
-
-                    const margenVehiculo =
+                        ? v.imagenes.filter(Boolean)
+                        : v.imagenUrl
+                        ? [v.imagenUrl]
+                        : [];
+                    const gananciaAcumulada =
                       Number(gananciasPorVehiculo[v.id]) || 0;
 
                     return (
                       <div
                         key={v.id}
-                        className={`flex flex-col justify-between overflow-hidden rounded-2xl border p-4 ${theme.card}`}
+                        className={`flex flex-col justify-between gap-4 rounded-2xl border p-4 transition hover:border-neutral-600 sm:flex-row sm:items-center ${theme.subCard}`}
                       >
-                        <div>
+                        <div className="flex items-center gap-4">
                           <div
-                            className={`relative h-40 w-full overflow-hidden rounded-xl ${theme.subCard}`}
+                            className={`flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${theme.card}`}
                           >
-                            {portada ? (
+                            {fotosVehiculo[0] ? (
                               <img
-                                src={portada}
-                                alt={v.marca}
+                                src={fotosVehiculo[0]}
+                                alt={`${v.marca} ${v.modelo}`}
                                 className="h-full w-full object-cover"
                               />
                             ) : (
-                              <div className="flex h-full items-center justify-center text-neutral-500">
-                                <Car className="h-10 w-10" />
-                              </div>
-                            )}
-                            <span className="absolute top-2.5 left-2.5 rounded-lg bg-black/80 px-2.5 py-1 text-[10px] font-extrabold tracking-wider text-orange-400 uppercase">
-                              {v.categoría || "Vehículo"}
-                            </span>
-                            {cantidadFotos > 1 && (
-                              <span className="absolute top-2.5 right-2.5 rounded-lg bg-black/80 px-2 py-1 text-[10px] font-bold text-neutral-200">
-                                {cantidadFotos} fotos
-                              </span>
+                              <Car className="h-7 w-7 text-neutral-500" />
                             )}
                           </div>
 
-                          <div className="mt-3.5 space-y-1.5">
-                            <div className="flex items-start justify-between gap-2">
-                              <h4 className="text-sm font-black tracking-wide uppercase">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-sm font-black">
                                 {v.marca} {v.modelo}
-                              </h4>
-                              <span className="text-sm font-black text-orange-500">
-                                ${Number(v.precioDiario) || 50}
-                                <span
-                                  className={`text-[10px] font-semibold ${theme.muted}`}
-                                >
-                                  /día
-                                </span>
+                              </h3>
+                              <span className={`text-xs ${theme.muted}`}>
+                                ({v.año || "S/A"})
                               </span>
+                              <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-400">
+                                ${v.precioDiario}/día
+                              </span>
+                              {fotosVehiculo.length > 1 && (
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${theme.btnSecondary}`}
+                                >
+                                  {fotosVehiculo.length} fotos
+                                </span>
+                              )}
                             </div>
 
-                            <p className={`text-[11px] ${theme.muted}`}>
-                              {v.año} · {v.transmisión || "Automática"} ·{" "}
-                              {v.combustible || "Gasolina"} ·{" "}
-                              {v.pasajeros || 5} pas.
+                            <p className={`mt-1 text-xs ${theme.muted}`}>
+                              {v.categoría} · {v.transmisión} · {v.combustible}{" "}
+                              · {v.pasajeros} pas.
                             </p>
 
-                            <p className="text-[11px] font-semibold text-emerald-500">
-                              Generado: ${margenVehiculo} USD
+                            <p className="mt-1 text-[11px] font-semibold text-emerald-400">
+                              Ganancia registrada: ${gananciaAcumulada} USD
                             </p>
 
                             {Array.isArray(v.reservas) &&
                               v.reservas.length > 0 && (
-                                <div className="space-y-0.5 pt-1 text-[11px] text-amber-500">
+                                <div className="mt-1.5 flex flex-wrap gap-1.5">
                                   {v.reservas.map((r, i) => (
-                                    <p key={i}>
-                                      Tachado: {r.desde} al{" "}
-                                      {sumarDiasISO(r.hasta, 1)} (Hábil:{" "}
-                                      {sumarDiasISO(r.hasta, 2)})
-                                    </p>
+                                    <span
+                                      key={i}
+                                      className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300"
+                                    >
+                                      Rentado {r.desde} → {r.hasta} (Libre:{" "}
+                                      {r.habilDesde ||
+                                        sumarDiasISO(r.hasta, 2)}
+                                      )
+                                    </span>
                                   ))}
                                 </div>
                               )}
                           </div>
                         </div>
 
-                        <div className="mt-4 space-y-2.5 border-t border-neutral-800/30 pt-3">
+                        <div className="flex items-center justify-end gap-2">
                           <select
                             value={v.estado || "Disponible"}
                             onChange={(e) =>
                               handleCambioEstadoRapido(v.id, e.target.value)
                             }
-                            className={`w-full rounded-xl border px-3 py-2 text-xs font-bold outline-none focus:border-orange-500 ${theme.input}`}
+                            className={`rounded-xl border px-2.5 py-2 text-xs font-semibold outline-none focus:border-orange-500 ${theme.input}`}
                           >
                             {ESTADOS.map((est) => (
                               <option key={est} value={est}>
-                                Estado: {est}
+                                {est}
                               </option>
                             ))}
                           </select>
 
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => handleStartEdit(v)}
-                              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-bold transition hover:border-orange-500 hover:text-orange-500 ${theme.btnSecondary}`}
-                            >
-                              <Edit className="h-3.5 w-3.5" />
-                              <span>Editar</span>
-                            </button>
+                          <button
+                            type="button"
+                            onClick={() => handleStartEdit(v)}
+                            className={`rounded-xl border p-2 transition hover:border-orange-500 hover:text-orange-400 ${theme.btnSecondary}`}
+                            title="Editar vehículo"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </button>
 
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(v.id)}
-                              className="flex items-center justify-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-bold text-red-500 transition hover:bg-red-500 hover:text-white"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              <span>Eliminar</span>
-                            </button>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(v.id)}
+                            className={`rounded-xl border p-2 transition hover:border-red-500 hover:text-red-400 ${theme.btnSecondary}`}
+                            title="Eliminar vehículo"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </div>
                       </div>
                     );
@@ -1758,9 +1741,9 @@ export default function AdminPage() {
                 </div>
               )}
             </div>
-          </>
-        )}
-      </section>
+          </div>
+        </section>
+      )}
     </main>
   );
 }

@@ -1162,213 +1162,207 @@ export default function AdminPage() {
           </div>
         </section>
       ) : (
-        <section className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-6 py-8 lg:grid-cols-3">
-          {/* COLUMNA IZQUIERDA: FORMULARIO */}
-          <div className="lg:col-span-1">
-            <div className={`rounded-2xl border p-6 ${theme.card}`}>
-              <div className="mb-5 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-sm font-black tracking-wider uppercase">
-                  {editandoId ? (
-                    <>
-                      <Edit className="h-4 w-4 text-orange-500" />
-                      <span>Editar Vehículo</span>
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="h-4 w-4 text-orange-500" />
-                      <span>Agregar Vehículo</span>
-                    </>
-                  )}
-                </h2>
-                {editandoId && (
-                  <button
-                    type="button"
-                    onClick={resetForm}
-                    className="flex items-center gap-1 text-xs font-semibold text-neutral-400 hover:text-white"
-                  >
-                    <X className="h-3.5 w-3.5" /> Cancelar
-                  </button>
+        <section className="mx-auto max-w-6xl space-y-8 px-6 py-8">
+          {/* SECCIÓN SUPERIOR: FORMULARIO DE VEHÍCULO */}
+          <div className={`rounded-2xl border p-6 md:p-7 ${theme.card}`}>
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-base font-black tracking-wider uppercase">
+                {editandoId ? (
+                  <>
+                    <Edit className="h-4 w-4 text-orange-500" />
+                    <span>Editar Vehículo</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-4 w-4 text-orange-500" />
+                    <span>Agregar Vehículo</span>
+                  </>
                 )}
+              </h2>
+              {editandoId && (
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="flex items-center gap-1 text-xs font-semibold text-neutral-400 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" /> Cancelar
+                </button>
+              )}
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label
+                    className={`mb-1 block text-xs font-semibold ${theme.label}`}
+                  >
+                    Marca
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ej. Toyota"
+                    value={form.marca}
+                    onChange={(e) =>
+                      setForm({ ...form, marca: e.target.value })
+                    }
+                    className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                  />
+                </div>
+                <div>
+                  <label
+                    className={`mb-1 block text-xs font-semibold ${theme.label}`}
+                  >
+                    Modelo
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ej. Corolla"
+                    value={form.modelo}
+                    onChange={(e) =>
+                      setForm({ ...form, modelo: e.target.value })
+                    }
+                    className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                  />
+                </div>
+                <div>
+                  <label
+                    className={`mb-1 block text-xs font-semibold ${theme.label}`}
+                  >
+                    Año
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    placeholder="2024"
+                    value={form.año}
+                    onChange={(e) =>
+                      setForm({ ...form, año: e.target.value })
+                    }
+                    className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                  />
+                </div>
+                <div>
+                  <label
+                    className={`mb-1 block text-xs font-semibold ${theme.label}`}
+                  >
+                    Precio / Día ($ USD)
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    value={form.precioDiario}
+                    onChange={(e) =>
+                      setForm({ ...form, precioDiario: e.target.value })
+                    }
+                    className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                  />
+                </div>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
-                    >
-                      Marca
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ej. Toyota"
-                      value={form.marca}
-                      onChange={(e) =>
-                        setForm({ ...form, marca: e.target.value })
-                      }
-                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
-                    >
-                      Modelo
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Ej. Corolla"
-                      value={form.modelo}
-                      onChange={(e) =>
-                        setForm({ ...form, modelo: e.target.value })
-                      }
-                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                    />
-                  </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div>
+                  <label
+                    className={`mb-1 block text-xs font-semibold ${theme.label}`}
+                  >
+                    Categoría
+                  </label>
+                  <select
+                    value={form.categoría}
+                    onChange={(e) =>
+                      setForm({ ...form, categoría: e.target.value })
+                    }
+                    className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                  >
+                    {CATEGORIAS.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
-                    >
-                      Año
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      placeholder="2024"
-                      value={form.año}
-                      onChange={(e) =>
-                        setForm({ ...form, año: e.target.value })
-                      }
-                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
-                    >
-                      Precio / Día ($ USD)
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min="1"
-                      value={form.precioDiario}
-                      onChange={(e) =>
-                        setForm({ ...form, precioDiario: e.target.value })
-                      }
-                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                    />
-                  </div>
+                <div>
+                  <label
+                    className={`mb-1 block text-xs font-semibold ${theme.label}`}
+                  >
+                    Estado Inicial
+                  </label>
+                  <select
+                    value={form.estado}
+                    onChange={(e) =>
+                      setForm({ ...form, estado: e.target.value })
+                    }
+                    className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                  >
+                    {ESTADOS.map((est) => (
+                      <option key={est} value={est}>
+                        {est}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
-                    >
-                      Categoría
-                    </label>
-                    <select
-                      value={form.categoría}
-                      onChange={(e) =>
-                        setForm({ ...form, categoría: e.target.value })
-                      }
-                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                    >
-                      {CATEGORIAS.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label
-                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
-                    >
-                      Estado Inicial
-                    </label>
-                    <select
-                      value={form.estado}
-                      onChange={(e) =>
-                        setForm({ ...form, estado: e.target.value })
-                      }
-                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                    >
-                      {ESTADOS.map((est) => (
-                        <option key={est} value={est}>
-                          {est}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                <div>
+                  <label
+                    className={`mb-1 block text-xs font-semibold ${theme.label}`}
+                  >
+                    Transmisión
+                  </label>
+                  <select
+                    value={form.transmisión}
+                    onChange={(e) =>
+                      setForm({ ...form, transmisión: e.target.value })
+                    }
+                    className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                  >
+                    {TRANSMISIONES.map((tr) => (
+                      <option key={tr} value={tr}>
+                        {tr}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <label
-                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
-                    >
-                      Transmisión
-                    </label>
-                    <select
-                      value={form.transmisión}
-                      onChange={(e) =>
-                        setForm({ ...form, transmisión: e.target.value })
-                      }
-                      className={`w-full rounded-xl border p-2 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                    >
-                      {TRANSMISIONES.map((tr) => (
-                        <option key={tr} value={tr}>
-                          {tr}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label
-                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
-                    >
-                      Combustible
-                    </label>
-                    <select
-                      value={form.combustible}
-                      onChange={(e) =>
-                        setForm({ ...form, combustible: e.target.value })
-                      }
-                      className={`w-full rounded-xl border p-2 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                    >
-                      {COMBUSTIBLES.map((cb) => (
-                        <option key={cb} value={cb}>
-                          {cb}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label
-                      className={`mb-1 block text-xs font-semibold ${theme.label}`}
-                    >
-                      Pasajeros
-                    </label>
-                    <input
-                      type="number"
-                      min="1"
-                      max="15"
-                      value={form.pasajeros}
-                      onChange={(e) =>
-                        setForm({ ...form, pasajeros: e.target.value })
-                      }
-                      className={`w-full rounded-xl border p-2 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                    />
-                  </div>
+                <div>
+                  <label
+                    className={`mb-1 block text-xs font-semibold ${theme.label}`}
+                  >
+                    Combustible
+                  </label>
+                  <select
+                    value={form.combustible}
+                    onChange={(e) =>
+                      setForm({ ...form, combustible: e.target.value })
+                    }
+                    className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                  >
+                    {COMBUSTIBLES.map((cb) => (
+                      <option key={cb} value={cb}>
+                        {cb}
+                      </option>
+                    ))}
+                  </select>
                 </div>
+                <div>
+                  <label
+                    className={`mb-1 block text-xs font-semibold ${theme.label}`}
+                  >
+                    Pasajeros
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="15"
+                    value={form.pasajeros}
+                    onChange={(e) =>
+                      setForm({ ...form, pasajeros: e.target.value })
+                    }
+                    className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                  />
+                </div>
+              </div>
 
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 {/* FOTOS DEL VEHÍCULO (MÁXIMO 2) */}
                 <div>
                   <div className="mb-1 flex items-center justify-between">
@@ -1381,7 +1375,7 @@ export default function AdminPage() {
                   </div>
 
                   <label
-                    className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed p-3 text-xs transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
+                    className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed p-3.5 text-xs transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
                   >
                     <Upload className="h-4 w-4 text-orange-500" />
                     <span>
@@ -1406,7 +1400,7 @@ export default function AdminPage() {
                   )}
 
                   {fotosForm.length > 0 && (
-                    <div className="mt-3 grid grid-cols-2 gap-2.5">
+                    <div className="mt-3 grid grid-cols-2 gap-3">
                       {fotosForm.map((fotoSrc, idx) => (
                         <div
                           key={idx}
@@ -1415,7 +1409,7 @@ export default function AdminPage() {
                           <img
                             src={fotoSrc}
                             alt={`Vista previa ${idx + 1}`}
-                            className="h-24 w-full object-cover"
+                            className="h-28 w-full object-cover"
                           />
                           <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-orange-400">
                             {idx === 0 ? "Principal" : "Foto 2"}
@@ -1435,13 +1429,13 @@ export default function AdminPage() {
                 </div>
 
                 {/* BLOQUEO DE FECHAS / RESERVAS */}
-                <div className={`rounded-xl border p-3.5 ${theme.subCard}`}>
-                  <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-orange-400">
+                <div className={`rounded-xl border p-4 ${theme.subCard}`}>
+                  <div className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-orange-400">
                     <Calendar className="h-3.5 w-3.5" />
                     <span>Rentas / Fechas Bloqueadas (+2 días buffer)</span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label
                         className={`mb-1 block text-[11px] ${theme.muted}`}
@@ -1473,7 +1467,7 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={agregarReservaAlForm}
-                    className={`mt-2.5 w-full rounded-lg border py-2 text-xs font-bold transition hover:border-orange-500 hover:text-orange-400 ${theme.btnSecondary}`}
+                    className={`mt-3 w-full rounded-lg border py-2 text-xs font-bold transition hover:border-orange-500 hover:text-orange-400 ${theme.btnSecondary}`}
                   >
                     + Bloquear Rango de Renta
                   </button>
@@ -1513,11 +1507,13 @@ export default function AdminPage() {
                     </div>
                   )}
                 </div>
+              </div>
 
+              <div className="flex justify-end pt-1">
                 <button
                   type="submit"
                   disabled={guardando}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 py-3 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400 disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400 disabled:opacity-60 sm:w-auto"
                 >
                   <CheckCircle className="h-4 w-4" />
                   <span>
@@ -1528,12 +1524,12 @@ export default function AdminPage() {
                       : "Publicar Vehículo"}
                   </span>
                 </button>
-              </form>
-            </div>
+              </div>
+            </form>
           </div>
 
-          {/* COLUMNA DERECHA: RESERVAS PENDIENTES + FLOTA */}
-          <div className="space-y-6 lg:col-span-2">
+          {/* SECCIÓN INFERIOR: RESERVAS PENDIENTES + FLOTA REGISTRADA */}
+          <div className="space-y-6">
             {reservasPendientes.length > 0 && (
               <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-5">
                 <h2 className="mb-3 flex items-center gap-2 text-xs font-black tracking-wider text-amber-400 uppercase">
@@ -1594,9 +1590,9 @@ export default function AdminPage() {
               </div>
             )}
 
-            <div className={`rounded-2xl border p-6 ${theme.card}`}>
+            <div className={`rounded-2xl border p-6 md:p-7 ${theme.card}`}>
               <div className="mb-5 flex items-center justify-between">
-                <h2 className="text-sm font-black tracking-wider uppercase">
+                <h2 className="text-base font-black tracking-wider uppercase">
                   Flota Registrada ({vehiculos.length})
                 </h2>
                 <button
@@ -1619,8 +1615,8 @@ export default function AdminPage() {
                 <div
                   className={`rounded-xl border border-dashed py-12 text-center text-xs ${theme.subCard} ${theme.muted}`}
                 >
-                  Aún no hay vehículos registrados. Usa el formulario para agregar
-                  el primero.
+                  Aún no hay vehículos registrados. Usa el formulario de arriba
+                  para agregar el primero.
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -1641,7 +1637,7 @@ export default function AdminPage() {
                       >
                         <div className="flex items-center gap-4">
                           <div
-                            className={`flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${theme.card}`}
+                            className={`flex h-24 w-32 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${theme.card}`}
                           >
                             {fotosVehiculo[0] ? (
                               <img
@@ -1656,7 +1652,7 @@ export default function AdminPage() {
 
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="text-sm font-black">
+                              <h3 className="text-base font-black">
                                 {v.marca} {v.modelo}
                               </h3>
                               <span className={`text-xs ${theme.muted}`}>

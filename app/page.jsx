@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { getVehiculos } from "../src/services/vehiculos";
 import CarCard from "../src/components/CarCard";
 import {
   Search,
-  RotateCcw,
   Sun,
   Moon,
   Sparkles,
@@ -20,7 +18,6 @@ import {
   Store,
   MapPin,
   Menu,
-  Plus,
   X,
 } from "lucide-react";
 
@@ -257,22 +254,6 @@ export default function HomePage() {
     orden,
   ]);
 
-  const limpiarFiltros = () => {
-    setBusqueda("");
-    setFechaInicio("");
-    setFechaFin("");
-    setErrorFechas("");
-    setModalidadEntrega("");
-    setDetalleLocal("Oficina Principal Cabassa");
-    setAeropuertoSeleccionado(AEROPUERTOS_RD[0]);
-    setPuntoComercial("");
-    setFiltroEspecial("Todos");
-    setTipoSeleccionado("Todos");
-    setMarcaSeleccionada("Todas");
-    setAñoSeleccionado("Todos");
-    setOrden("relevancia");
-  };
-
   const textoEntrega = useMemo(() => {
     if (modalidadEntrega === "Local") {
       return detalleLocal.trim()
@@ -342,19 +323,13 @@ export default function HomePage() {
 
               {menuAbierto && (
                 <div className="absolute right-0 z-50 mt-2 w-60 rounded-2xl border border-neutral-200 bg-white p-2 shadow-2xl dark:border-neutral-800 dark:bg-[#111111]">
-                  <Link
-                    href="/admin"
-                    onClick={() => setMenuAbierto(false)}
-                    className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-bold text-neutral-800 transition hover:bg-orange-500 hover:text-black dark:text-neutral-200 dark:hover:bg-orange-500 dark:hover:text-black"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>Agregar un vehículo</span>
-                  </Link>
-
                   <button
                     type="button"
-                    onClick={alternarTema}
-                    className="mt-1 flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-bold text-neutral-800 transition hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                    onClick={() => {
+                      alternarTema();
+                      setMenuAbierto(false);
+                    }}
+                    className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-bold text-neutral-800 transition hover:bg-neutral-100 dark:text-neutral-200 dark:hover:bg-neutral-800"
                   >
                     <span className="flex items-center gap-2.5">
                       {modoOscuro ? (
@@ -764,27 +739,14 @@ export default function HomePage() {
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-80 animate-pulse rounded-3xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#111111]"
+                  className="h-80 animate-pulse rounded-2xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#111111]"
                 />
               ))}
             </div>
-          ) : errorFechas ? (
-            <div className="rounded-3xl border border-red-500/30 bg-red-500/5 p-10 text-center">
-              <p className="text-sm font-bold text-red-500">{errorFechas}</p>
-            </div>
           ) : vehiculosFiltrados.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-neutral-200 bg-white p-12 text-center dark:border-neutral-800 dark:bg-[#111111]">
-              <p className="text-sm font-bold text-neutral-600 dark:text-neutral-300">
-                No hay vehículos disponibles con esos filtros o fechas.
-              </p>
-              <button
-                type="button"
-                onClick={limpiarFiltros}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-xs font-black text-black uppercase transition hover:bg-orange-400"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Limpiar filtros
-              </button>
+            <div className="rounded-2xl border border-dashed border-neutral-300 bg-white py-14 text-center text-xs text-neutral-500 dark:border-neutral-800 dark:bg-[#111111] dark:text-neutral-400">
+              No hay vehículos disponibles con los filtros o fechas
+              seleccionados.
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -792,9 +754,10 @@ export default function HomePage() {
                 <CarCard
                   key={vehiculo.id}
                   vehiculo={vehiculo}
-                  fechaInicio={fechaInicio}
-                  fechaFin={fechaFin}
-                  dias={diasCalculados >= 3 ? diasCalculados : 0}
+                  fechaInicio={
+                    diasCalculados >= 3 ? fechaInicio : ""
+                  }
+                  fechaFin={diasCalculados >= 3 ? fechaFin : ""}
                   destinoEntrega={textoEntrega}
                 />
               ))}

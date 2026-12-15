@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Calendar,
   ChevronLeft,
@@ -16,6 +16,9 @@ import {
 
 export const STORAGE_RESERVAS_PENDIENTES_KEY =
   "cabassa_reservas_pendientes_confirmacion";
+
+// Número de WhatsApp: +1 (809) 253-3210
+const WHATSAPP_NUMERO = "18092533210";
 
 const DIAS_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const MESES_ES = [
@@ -84,7 +87,13 @@ function construirCeldasMes(year, monthIndex) {
   return celdas;
 }
 
-export default function CarCard({ vehiculo }) {
+export default function CarCard({
+  vehiculo,
+  lugarEntregaInicial = "",
+  fechaDesdeInicial = "",
+  fechaHastaInicial = "",
+  abrirAgendaPorDefecto = false,
+}) {
   const fotos = useMemo(() => {
     if (Array.isArray(vehiculo?.imagenes) && vehiculo.imagenes.length > 0) {
       return vehiculo.imagenes.filter(Boolean);
@@ -93,7 +102,7 @@ export default function CarCard({ vehiculo }) {
   }, [vehiculo]);
 
   const [fotoIndex, setFotoIndex] = useState(0);
-  const [agendaAbierta, setAgendaAbierta] = useState(false);
+  const [agendaAbierta, setAgendaAbierta] = useState(abrirAgendaPorDefecto);
 
   const hoy = useMemo(() => new Date(), []);
   const [mesVista, setMesVista] = useState({
@@ -101,9 +110,25 @@ export default function CarCard({ vehiculo }) {
     monthIndex: hoy.getMonth(),
   });
 
-  const [desde, setDesde] = useState("");
-  const [hasta, setHasta] = useState("");
-  const [notaEntrega, setNotaEntrega] = useState("");
+  const [desde, setDesde] = useState(fechaDesdeInicial);
+  const [hasta, setHasta] = useState(fechaHastaInicial);
+  const [notaEntrega, setNotaEntrega] = useState(lugarEntregaInicial);
+
+  useEffect(() => {
+    if (fechaDesdeInicial) setDesde(fechaDesdeInicial);
+  }, [fechaDesdeInicial]);
+
+  useEffect(() => {
+    if (fechaHastaInicial) setHasta(fechaHastaInicial);
+  }, [fechaHastaInicial]);
+
+  useEffect(() => {
+    if (lugarEntregaInicial) setNotaEntrega(lugarEntregaInicial);
+  }, [lugarEntregaInicial]);
+
+  useEffect(() => {
+    if (abrirAgendaPorDefecto) setAgendaAbierta(true);
+  }, [abrirAgendaPorDefecto]);
 
   const diasOcupados = useMemo(
     () => obtenerDiasOcupadosSet(vehiculo?.reservas),
@@ -130,7 +155,9 @@ export default function CarCard({ vehiculo }) {
 
   const cambiarMes = (delta) => {
     setMesVista((prev) => {
-      const nuevaFecha = new Date(Date.UTC(prev.year, prev.monthIndex + delta, 1));
+      const nuevaFecha = new Date(
+        Date.UTC(prev.year, prev.monthIndex + delta, 1)
+      );
       return {
         year: nuevaFecha.getUTCFullYear(),
         monthIndex: nuevaFecha.getUTCMonth(),
@@ -176,11 +203,20 @@ export default function CarCard({ vehiculo }) {
       diasCalculados > 0
         ? `Días estimados: *${diasCalculados}* | Total estimado: *$${montoTotal} USD*`
         : "",
-      notaEntrega.trim() ? `Lugar o nota: ${notaEntrega.trim()}` : "",
+      notaEntrega.trim() ? `Lugar de entrega: *${notaEntrega.trim()}*` : "",
     ].filter(Boolean);
 
+    const numeroLimpio = WHATSAPP_NUMERO.replace(/\D/g, "");
     const textoEncoded = encodeURIComponent(lineas.join("\n"));
-    window.open(`https://wa.me/?text=${textoEncoded}`, "_blank", "noopener,noreferrer");
+    const baseUrl = numeroLimpio
+      ? `https://wa.me/${numeroLimpio}`
+      : "https://wa.me/";
+
+    window.open(
+      `${baseUrl}?text=${textoEncoded}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   const tieneFoto = fotos.length > 0;
@@ -214,7 +250,9 @@ export default function CarCard({ vehiculo }) {
               <button
                 type="button"
                 onClick={() =>
-                  setFotoIndex((prev) => (prev - 1 + fotos.length) % fotos.length)
+                  setFotoIndex(
+                    (prev) => (prev - 1 + fotos.length) % fotos.length
+                  )
                 }
                 className="absolute top-1/2 left-2.5 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white transition hover:border-orange-500 hover:text-orange-400"
                 aria-label="Foto anterior"
@@ -223,7 +261,9 @@ export default function CarCard({ vehiculo }) {
               </button>
               <button
                 type="button"
-                onClick={() => setFotoIndex((prev) => (prev + 1) % fotos.length)}
+                onClick={() =>
+                  setFotoIndex((prev) => (prev + 1) % fotos.length)
+                }
                 className="absolute top-1/2 right-2.5 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/65 text-white transition hover:border-orange-500 hover:text-orange-400"
                 aria-label="Foto siguiente"
               >
@@ -397,7 +437,7 @@ export default function CarCard({ vehiculo }) {
                 </label>
                 <input
                   type="text"
-                  placeholder="Ej: Aeropuerto o sector"
+                  placeholder="Ej: Aeropuerto, Plaza o Local"
                   value={notaEntrega}
                   onChange={(e) => setNotaEntrega(e.target.value)}
                   className="w-full rounded-xl border border-neutral-700 bg-[#181818] px-3 py-2 text-xs text-white outline-none focus:border-orange-500"

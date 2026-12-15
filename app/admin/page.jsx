@@ -895,8 +895,8 @@ export default function AdminPage() {
       className={`min-h-screen overflow-x-hidden transition-colors duration-200 selection:bg-orange-500 selection:text-black ${theme.page}`}
     >
       <header className={`border-b ${theme.header}`}>
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2.5 px-3.5 py-3 sm:gap-4 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3.5">
             <IsotipoAdmin size="md" darkMode={darkMode} />
             <div className="min-w-0">
               <h1 className="truncate text-sm font-black tracking-wider uppercase sm:text-lg">
@@ -912,24 +912,24 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
             {vistaActiva === "ganancias" && (
               <button
                 type="button"
                 onClick={() => setVistaActiva("flota")}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-bold transition sm:px-3.5 sm:text-xs ${theme.btnSecondary}`}
+                className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs ${theme.btnSecondary}`}
               >
                 <ArrowLeft className="h-3.5 w-3.5 text-orange-500" />
                 <span>Flota</span>
               </button>
             )}
 
-            {/* BOTÓN MENÚ DESPLEGABLE ADAPTADO A MÓVIL */}
+            {/* BOTÓN MENÚ DESPLEGABLE (NUNCA SE RECORTA EN MÓVIL) */}
             <div ref={menuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setMenuAbierto((prev) => !prev)}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-bold transition sm:px-3.5 sm:text-xs ${theme.btnSecondary}`}
+                className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs ${theme.btnSecondary}`}
               >
                 <Menu className="h-3.5 w-3.5 text-orange-500" />
                 <span>Menú</span>
@@ -937,7 +937,7 @@ export default function AdminPage() {
 
               {menuAbierto && (
                 <div
-                  className={`absolute right-0 z-40 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-2xl border p-1.5 ${theme.dropdown}`}
+                  className={`fixed inset-x-4 top-24 z-50 rounded-2xl border p-1.5 shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-56 ${theme.dropdown}`}
                 >
                   <button
                     type="button"
@@ -992,7 +992,7 @@ export default function AdminPage() {
 
             <Link
               href="/"
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-bold transition sm:px-3.5 sm:text-xs ${theme.btnSecondary}`}
+              className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs ${theme.btnSecondary}`}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Catálogo</span>
@@ -1001,7 +1001,7 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-1.5 rounded-xl border border-red-900/60 bg-red-950/35 px-3 py-2 text-[11px] font-bold text-red-400 transition hover:bg-red-600 hover:text-white sm:px-3.5 sm:text-xs"
+              className="flex items-center gap-1 rounded-xl border border-red-900/60 bg-red-950/35 px-2.5 py-1.5 text-[11px] font-bold text-red-400 transition hover:bg-red-600 hover:text-white sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs"
               title="Cerrar sesión"
             >
               <LogOut className="h-3.5 w-3.5" />

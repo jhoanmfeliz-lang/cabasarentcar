@@ -23,34 +23,145 @@ import {
 const LOGO_SRC = "/logocabasaadmin.png";
 const STORAGE_CATALOGO_THEME_KEY = "cabassa_catalogo_theme";
 
-const AEROPUERTOS_RD = [
-  "Aeropuerto Internacional de Las Américas (SDQ)",
-  "Aeropuerto Internacional de Punta Cana (PUJ)",
-  "Aeropuerto Internacional del Cibao - Santiago (STI)",
-  "Aeropuerto Internacional Gregorio Luperón - Puerto Plata (POP)",
-  "Aeropuerto Internacional de La Romana (LRM)",
-  "Aeropuerto Internacional Presidente Juan Bosch - Samaná (AZS)",
-  "Aeropuerto Internacional La Isabela - Higüero (JBQ)",
-];
+const LUGARES_CATALOGO = [
+  // Aeropuertos de República Dominicana
+  {
+    id: "aero-sdq",
+    tipo: "Aeropuerto",
+    titulo: "Aeropuerto Internacional de Las Américas (SDQ)",
+    subtitulo: "Santo Domingo Este, República Dominicana",
+    icon: Plane,
+  },
+  {
+    id: "aero-puj",
+    tipo: "Aeropuerto",
+    titulo: "Aeropuerto Internacional de Punta Cana (PUJ)",
+    subtitulo: "Punta Cana / Higüey, República Dominicana",
+    icon: Plane,
+  },
+  {
+    id: "aero-sti",
+    tipo: "Aeropuerto",
+    titulo: "Aeropuerto Internacional del Cibao (STI)",
+    subtitulo: "Santiago de los Caballeros, República Dominicana",
+    icon: Plane,
+  },
+  {
+    id: "aero-pop",
+    tipo: "Aeropuerto",
+    titulo: "Aeropuerto Internacional Gregorio Luperón (POP)",
+    subtitulo: "Puerto Plata, República Dominicana",
+    icon: Plane,
+  },
+  {
+    id: "aero-lrm",
+    tipo: "Aeropuerto",
+    titulo: "Aeropuerto Internacional de La Romana (LRM)",
+    subtitulo: "La Romana, República Dominicana",
+    icon: Plane,
+  },
+  {
+    id: "aero-azs",
+    tipo: "Aeropuerto",
+    titulo: "Aeropuerto Internacional Presidente Juan Bosch (AZS)",
+    subtitulo: "El Catey, Samaná, República Dominicana",
+    icon: Plane,
+  },
+  {
+    id: "aero-jbq",
+    tipo: "Aeropuerto",
+    titulo: "Aeropuerto Internacional La Isabela (JBQ)",
+    subtitulo: "El Higüero, Santo Domingo Norte, República Dominicana",
+    icon: Plane,
+  },
 
-const PLAZAS_SANTO_DOMINGO = [
-  "Ágora Mall",
-  "BlueMall Santo Domingo",
-  "Sambil Santo Domingo",
-  "Galería 360",
-  "Megacentro",
-  "Coral Mall",
-  "Downtown Center",
-  "Acropolis Business Mall",
-  "Bella Vista Mall",
-  "Plaza Central",
-  "Silver Sun Gallery",
-];
+  // Plazas comerciales más conocidas de Santo Domingo
+  {
+    id: "plaza-agora",
+    tipo: "Plaza",
+    titulo: "Ágora Mall",
+    subtitulo: "Ensanche Paraíso, Santo Domingo",
+    icon: Building2,
+  },
+  {
+    id: "plaza-bluemall",
+    tipo: "Plaza",
+    titulo: "BlueMall Santo Domingo",
+    subtitulo: "Piantini, Santo Domingo",
+    icon: Building2,
+  },
+  {
+    id: "plaza-sambil",
+    tipo: "Plaza",
+    titulo: "Sambil Santo Domingo",
+    subtitulo: "Av. John F. Kennedy, Santo Domingo",
+    icon: Building2,
+  },
+  {
+    id: "plaza-360",
+    tipo: "Plaza",
+    titulo: "Galería 360",
+    subtitulo: "Av. John F. Kennedy, Santo Domingo",
+    icon: Building2,
+  },
+  {
+    id: "plaza-megacentro",
+    tipo: "Plaza",
+    titulo: "Megacentro",
+    subtitulo: "Santo Domingo Este",
+    icon: Building2,
+  },
+  {
+    id: "plaza-coral",
+    tipo: "Plaza",
+    titulo: "Coral Mall",
+    subtitulo: "Autopista de San Isidro, Santo Domingo Este",
+    icon: Building2,
+  },
+  {
+    id: "plaza-downtown",
+    tipo: "Plaza",
+    titulo: "Downtown Center",
+    subtitulo: "Bella Vista, Santo Domingo",
+    icon: Building2,
+  },
+  {
+    id: "plaza-acropolis",
+    tipo: "Plaza",
+    titulo: "Acropolis Business Mall",
+    subtitulo: "Piantini, Santo Domingo",
+    icon: Building2,
+  },
+  {
+    id: "plaza-bellavista",
+    tipo: "Plaza",
+    titulo: "Bella Vista Mall",
+    subtitulo: "Bella Vista, Santo Domingo",
+    icon: Building2,
+  },
+  {
+    id: "plaza-central",
+    tipo: "Plaza",
+    titulo: "Plaza Central",
+    subtitulo: "Av. 27 de Febrero, Santo Domingo",
+    icon: Building2,
+  },
+  {
+    id: "plaza-silversun",
+    tipo: "Plaza",
+    titulo: "Silver Sun Gallery",
+    subtitulo: "Polígono Central, Santo Domingo",
+    icon: Building2,
+  },
 
-const TIPOS_ENTREGA = [
-  { id: "Aeropuerto", label: "Aeropuerto", icon: Plane },
-  { id: "Plaza", label: "Plaza", icon: Building2 },
-  { id: "Local", label: "Local", icon: Store },
+  // Local
+  {
+    id: "local-cabassa",
+    tipo: "Local",
+    titulo: "Local Cabassa Rent Car",
+    subtitulo: "Oficina / Local principal, Santo Domingo",
+    icon: Store,
+  },
 ];
 
 function sumarDiasISO(fechaISO, dias) {
@@ -74,26 +185,21 @@ function tieneChoqueReserva(reservas = [], desde, hasta) {
   });
 }
 
-function soportaLugarEntrega(vehiculo, tipoEntrega, puntoEspecifico) {
-  if (!tipoEntrega && !puntoEspecifico) return true;
-
-  const coincidencias = [tipoEntrega, puntoEspecifico]
-    .filter(Boolean)
-    .map((x) => String(x).toLowerCase());
+function soportaLugarEntrega(vehiculo, lugarTexto) {
+  const limpio = String(lugarTexto || "").trim().toLowerCase();
+  if (!limpio) return true;
 
   if (
     Array.isArray(vehiculo?.lugaresEntrega) &&
     vehiculo.lugaresEntrega.length > 0
   ) {
     return vehiculo.lugaresEntrega.some((item) =>
-      coincidencias.some((c) => String(item).toLowerCase().includes(c))
+      String(item).toLowerCase().includes(limpio)
     );
   }
 
   if (vehiculo?.lugarEntrega) {
-    return coincidencias.some((c) =>
-      String(vehiculo.lugarEntrega).toLowerCase().includes(c)
-    );
+    return String(vehiculo.lugarEntrega).toLowerCase().includes(limpio);
   }
 
   return true;
@@ -114,14 +220,15 @@ export default function HomePage() {
   const [calcOp, setCalcOp] = useState(null);
   const [calcNuevoNumero, setCalcNuevoNumero] = useState(true);
 
-  // Tipo de entrega ("Aeropuerto" | "Plaza" | "Local" | "") y punto específico
-  const [tipoEntrega, setTipoEntrega] = useState("");
-  const [puntoEntrega, setPuntoEntrega] = useState("");
+  // Buscador de lugar de entrega con sugerencias desplegables
+  const [lugarEntrega, setLugarEntrega] = useState("");
+  const [sugerenciasAbiertas, setSugerenciasAbiertas] = useState(false);
   const [fechaRecogida, setFechaRecogida] = useState("");
   const [fechaLlegada, setFechaLlegada] = useState("");
   const [busquedaAplicada, setBusquedaAplicada] = useState(false);
 
   const menuRef = useRef(null);
+  const lugarRef = useRef(null);
 
   useEffect(() => {
     try {
@@ -142,6 +249,17 @@ export default function HomePage() {
     document.addEventListener("mousedown", handleClickFuera);
     return () => document.removeEventListener("mousedown", handleClickFuera);
   }, [menuAbierto]);
+
+  useEffect(() => {
+    if (!sugerenciasAbiertas) return;
+    const handleClickFuera = (e) => {
+      if (lugarRef.current && !lugarRef.current.contains(e.target)) {
+        setSugerenciasAbiertas(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickFuera);
+    return () => document.removeEventListener("mousedown", handleClickFuera);
+  }, [sugerenciasAbiertas]);
 
   const alternarTema = () => {
     const siguiente = !darkMode;
@@ -236,33 +354,27 @@ export default function HomePage() {
     };
   }, []);
 
-  const seleccionarTipoEntrega = (nuevoTipo) => {
-    if (tipoEntrega === nuevoTipo) {
-      setTipoEntrega("");
-      setPuntoEntrega("");
-      return;
-    }
-    setTipoEntrega(nuevoTipo);
-    if (nuevoTipo === "Local") {
-      setPuntoEntrega("Local Cabassa Rent Car");
-    } else {
-      setPuntoEntrega("");
-    }
-    setBusquedaAplicada(true);
-  };
+  const sugerenciasFiltradas = useMemo(() => {
+    const q = lugarEntrega.trim().toLowerCase();
+    if (!q) return LUGARES_CATALOGO;
 
-  const lugarEntregaCompleto = useMemo(() => {
-    if (puntoEntrega) return puntoEntrega;
-    if (tipoEntrega === "Local") return "Local Cabassa Rent Car";
-    return tipoEntrega;
-  }, [tipoEntrega, puntoEntrega]);
+    const exactos = LUGARES_CATALOGO.filter(
+      (item) =>
+        item.titulo.toLowerCase().includes(q) ||
+        item.subtitulo.toLowerCase().includes(q) ||
+        item.tipo.toLowerCase().includes(q)
+    );
+
+    if (exactos.length > 0) return exactos;
+    return LUGARES_CATALOGO;
+  }, [lugarEntrega]);
 
   const vehiculosFiltrados = useMemo(() => {
     return vehiculos.filter((v) => {
       const estado = String(v?.estado || "Disponible").toLowerCase();
       if (estado === "mantenimiento") return false;
 
-      if (!soportaLugarEntrega(v, tipoEntrega, puntoEntrega)) return false;
+      if (!soportaLugarEntrega(v, lugarEntrega)) return false;
 
       if (
         fechaRecogida &&
@@ -275,7 +387,7 @@ export default function HomePage() {
 
       return true;
     });
-  }, [vehiculos, tipoEntrega, puntoEntrega, fechaRecogida, fechaLlegada]);
+  }, [vehiculos, lugarEntrega, fechaRecogida, fechaLlegada]);
 
   const irASeccion = (id) => {
     setMenuAbierto(false);
@@ -287,24 +399,18 @@ export default function HomePage() {
 
   const handleBuscar = (e) => {
     e.preventDefault();
+    setSugerenciasAbiertas(false);
     setBusquedaAplicada(true);
     irASeccion("vehiculos-disponibles");
   };
 
   const handleLimpiar = () => {
-    setTipoEntrega("");
-    setPuntoEntrega("");
+    setLugarEntrega("");
     setFechaRecogida("");
     setFechaLlegada("");
+    setSugerenciasAbiertas(false);
     setBusquedaAplicada(false);
   };
-
-  const opcionesSubLugar =
-    tipoEntrega === "Aeropuerto"
-      ? AEROPUERTOS_RD
-      : tipoEntrega === "Plaza"
-      ? PLAZAS_SANTO_DOMINGO
-      : [];
 
   const theme = darkMode
     ? {
@@ -319,6 +425,10 @@ export default function HomePage() {
         btnSecondary:
           "border-neutral-800 bg-[#121212] text-neutral-200 hover:border-orange-500/60 hover:text-orange-400",
         dropdown: "border-neutral-800 bg-[#111111] text-white",
+        suggestBox: "border-neutral-300 bg-white text-neutral-900",
+        suggestHover: "hover:bg-orange-50",
+        suggestBorder: "border-neutral-200",
+        suggestMuted: "text-neutral-500",
       }
     : {
         page: "bg-neutral-100 text-neutral-900",
@@ -332,6 +442,10 @@ export default function HomePage() {
         btnSecondary:
           "border-neutral-300 bg-neutral-100 text-neutral-800 hover:border-orange-500 hover:text-orange-600",
         dropdown: "border-neutral-200 bg-white text-neutral-900 shadow-lg",
+        suggestBox: "border-neutral-300 bg-white text-neutral-900",
+        suggestHover: "hover:bg-orange-50",
+        suggestBorder: "border-neutral-200",
+        suggestMuted: "text-neutral-500",
       };
 
   return (
@@ -514,7 +628,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* PASO 1: LUGAR DE ENTREGA (AEROPUERTOS RD / PLAZAS SD / LOCAL) Y FECHAS */}
+      {/* PASO 1: BUSCADOR DE ENTREGA CON AUTOCOMPLETADO */}
       <section
         id="paso-entrega"
         className={`border-b px-4 py-7 sm:px-6 sm:py-10 ${theme.hero}`}
@@ -527,174 +641,153 @@ export default function HomePage() {
             <h1 className="mt-2.5 text-xl font-black tracking-wider uppercase sm:text-3xl">
               Selecciona dónde recibir tu vehículo
             </h1>
-            <p className={`mx-auto mt-1.5 max-w-xl text-xs sm:text-sm ${theme.muted}`}>
-              Elige Aeropuerto, Plaza o Local y tus fechas para ver las
-              unidades disponibles.
+            <p
+              className={`mx-auto mt-1.5 max-w-xl text-xs sm:text-sm ${theme.muted}`}
+            >
+              Escribe o elige un aeropuerto de República Dominicana, plaza en
+              Santo Domingo o local para ver las unidades disponibles.
             </p>
           </div>
 
-          {/* BOTONES DE TIPO DE ENTREGA */}
-          <div className="mb-4 flex flex-wrap items-center justify-center gap-2">
-            {TIPOS_ENTREGA.map(({ id, label, icon: Icon }) => {
-              const activo = tipoEntrega === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => seleccionarTipoEntrega(id)}
-                  className={`flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-extrabold transition ${
-                    activo
-                      ? "border-orange-500 bg-orange-500 text-black"
-                      : theme.btnSecondary
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* BARRA DE SELECCIÓN */}
           <form
             onSubmit={handleBuscar}
-            className={`space-y-3 rounded-2xl border p-4 ${theme.card}`}
+            className={`grid grid-cols-1 gap-3 rounded-2xl border p-4 md:grid-cols-[1.45fr_1fr_1fr_auto] md:items-end ${theme.card}`}
           >
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-[1.25fr_1fr_1fr_auto] md:items-end">
-              <div>
-                <label
-                  htmlFor="tipo-entrega-select"
-                  className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                >
-                  <MapPin className="h-3.5 w-3.5 text-orange-500" />
-                  <span>Tipo de entrega</span>
-                </label>
-                <select
-                  id="tipo-entrega-select"
-                  value={tipoEntrega}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setTipoEntrega(val);
-                    setPuntoEntrega(
-                      val === "Local" ? "Local Cabassa Rent Car" : ""
-                    );
-                    setBusquedaAplicada(true);
-                  }}
-                  className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-orange-500 ${theme.input}`}
-                >
-                  <option value="">Selecciona Aeropuerto, Plaza o Local</option>
-                  <option value="Aeropuerto">Aeropuerto (República Dominicana)</option>
-                  <option value="Plaza">Plaza Comercial (Santo Domingo)</option>
-                  <option value="Local">Local</option>
-                </select>
-              </div>
+            {/* CAMPO CON SUGERENCIAS DESPLEGABLES */}
+            <div ref={lugarRef} className="relative">
+              <label
+                htmlFor="ubicacion-entrega-input"
+                className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
+              >
+                <Car className="h-3.5 w-3.5 text-orange-500" />
+                <span>Ubicación de entrega</span>
+              </label>
 
-              <div>
-                <label
-                  htmlFor="fecha-recogida"
-                  className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                >
-                  <Calendar className="h-3.5 w-3.5 text-orange-500" />
-                  <span>Fecha de recogida</span>
-                </label>
+              <div className="relative">
                 <input
-                  id="fecha-recogida"
-                  type="date"
-                  value={fechaRecogida}
+                  id="ubicacion-entrega-input"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="Escribe aeropuerto, plaza en Sto. Dgo. o local..."
+                  value={lugarEntrega}
+                  onFocus={() => setSugerenciasAbiertas(true)}
                   onChange={(e) => {
-                    setFechaRecogida(e.target.value);
+                    setLugarEntrega(e.target.value);
+                    setSugerenciasAbiertas(true);
                     setBusquedaAplicada(true);
                   }}
-                  className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-semibold outline-none transition focus:border-orange-500 ${theme.input}`}
+                  className={`w-full rounded-xl border px-3.5 py-2.5 pr-8 text-xs font-bold outline-none transition focus:border-orange-500 ${theme.input}`}
                 />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="fecha-llegada"
-                  className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                >
-                  <Calendar className="h-3.5 w-3.5 text-orange-500" />
-                  <span>Fecha de devolución</span>
-                </label>
-                <input
-                  id="fecha-llegada"
-                  type="date"
-                  min={fechaRecogida || undefined}
-                  value={fechaLlegada}
-                  onChange={(e) => {
-                    setFechaLlegada(e.target.value);
-                    setBusquedaAplicada(true);
-                  }}
-                  className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-semibold outline-none transition focus:border-orange-500 ${theme.input}`}
-                />
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="submit"
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400 md:flex-initial"
-                >
-                  <Search className="h-4 w-4" />
-                  <span>Ver vehículos</span>
-                </button>
-
-                {(tipoEntrega || fechaRecogida || fechaLlegada) && (
+                {lugarEntrega && (
                   <button
                     type="button"
-                    onClick={handleLimpiar}
-                    className={`flex items-center justify-center rounded-xl border p-2.5 transition ${theme.btnSecondary}`}
-                    title="Limpiar filtros"
-                    aria-label="Limpiar filtros"
+                    onClick={() => {
+                      setLugarEntrega("");
+                      setSugerenciasAbiertas(true);
+                    }}
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-neutral-400 hover:text-orange-500"
+                    aria-label="Borrar ubicación"
                   >
-                    <RotateCcw className="h-4 w-4" />
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
+
+              {sugerenciasAbiertas && (
+                <div
+                  className={`absolute top-full right-0 left-0 z-40 mt-1.5 max-h-72 overflow-y-auto rounded-xl border shadow-2xl ${theme.suggestBox}`}
+                >
+                  {sugerenciasFiltradas.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setLugarEntrega(item.titulo);
+                          setSugerenciasAbiertas(false);
+                          setBusquedaAplicada(true);
+                        }}
+                        className={`flex w-full items-center gap-3 border-b px-3.5 py-2.5 text-left last:border-b-0 ${theme.suggestBorder} ${theme.suggestHover}`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0 text-neutral-700" />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold">
+                            {item.titulo}
+                          </p>
+                          <p className={`truncate text-[11px] ${theme.suggestMuted}`}>
+                            {item.subtitulo}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
-            {/* DESPLEGABLE CONDICIONAL: AEROPUERTOS DE RD O PLAZAS DE SANTO DOMINGO */}
-            {opcionesSubLugar.length > 0 && (
-              <div className="border-t border-neutral-800/40 pt-3">
-                <label
-                  htmlFor="punto-especifico-select"
-                  className="mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider text-orange-500 uppercase"
-                >
-                  {tipoEntrega === "Aeropuerto" ? (
-                    <>
-                      <Plane className="h-3.5 w-3.5" />
-                      <span>Selecciona el Aeropuerto en República Dominicana</span>
-                    </>
-                  ) : (
-                    <>
-                      <Building2 className="h-3.5 w-3.5" />
-                      <span>Selecciona la Plaza Comercial en Santo Domingo</span>
-                    </>
-                  )}
-                </label>
+            <div>
+              <label
+                htmlFor="fecha-recogida"
+                className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
+              >
+                <Calendar className="h-3.5 w-3.5 text-orange-500" />
+                <span>Fecha de recogida</span>
+              </label>
+              <input
+                id="fecha-recogida"
+                type="date"
+                value={fechaRecogida}
+                onChange={(e) => {
+                  setFechaRecogida(e.target.value);
+                  setBusquedaAplicada(true);
+                }}
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-semibold outline-none transition focus:border-orange-500 ${theme.input}`}
+              />
+            </div>
 
-                <select
-                  id="punto-especifico-select"
-                  value={puntoEntrega}
-                  onChange={(e) => {
-                    setPuntoEntrega(e.target.value);
-                    setBusquedaAplicada(true);
-                  }}
-                  className={`w-full rounded-xl border border-orange-500/50 px-3.5 py-2.5 text-xs font-bold outline-none transition focus:border-orange-500 ${theme.input}`}
+            <div>
+              <label
+                htmlFor="fecha-llegada"
+                className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
+              >
+                <Calendar className="h-3.5 w-3.5 text-orange-500" />
+                <span>Fecha de devolución</span>
+              </label>
+              <input
+                id="fecha-llegada"
+                type="date"
+                min={fechaRecogida || undefined}
+                value={fechaLlegada}
+                onChange={(e) => {
+                  setFechaLlegada(e.target.value);
+                  setBusquedaAplicada(true);
+                }}
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-xs font-semibold outline-none transition focus:border-orange-500 ${theme.input}`}
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="submit"
+                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400 md:flex-initial"
+              >
+                <Search className="h-4 w-4" />
+                <span>Ver vehículos</span>
+              </button>
+
+              {(lugarEntrega || fechaRecogida || fechaLlegada) && (
+                <button
+                  type="button"
+                  onClick={handleLimpiar}
+                  className={`flex items-center justify-center rounded-xl border p-2.5 transition ${theme.btnSecondary}`}
+                  title="Limpiar filtros"
+                  aria-label="Limpiar filtros"
                 >
-                  <option value="">
-                    {tipoEntrega === "Aeropuerto"
-                      ? "— Elige un aeropuerto de República Dominicana —"
-                      : "— Elige una plaza comercial de Santo Domingo —"}
-                  </option>
-                  {opcionesSubLugar.map((lugar) => (
-                    <option key={lugar} value={lugar}>
-                      {lugar}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+                  <RotateCcw className="h-4 w-4" />
+                </button>
+              )}
+            </div>
           </form>
         </div>
       </section>
@@ -710,8 +803,8 @@ export default function HomePage() {
               Paso 2 · Vehículos disponibles
             </span>
             <h2 className="mt-0.5 text-lg font-black tracking-wider uppercase sm:text-xl">
-              {lugarEntregaCompleto
-                ? `Disponibles — Entrega en ${lugarEntregaCompleto}`
+              {lugarEntrega.trim()
+                ? `Disponibles — Entrega en ${lugarEntrega.trim()}`
                 : "Vehículos disponibles"}
             </h2>
           </div>
@@ -761,12 +854,12 @@ export default function HomePage() {
               <CarCard
                 key={vehiculo.id}
                 vehiculo={vehiculo}
-                lugarEntregaInicial={lugarEntregaCompleto}
+                lugarEntregaInicial={lugarEntrega.trim()}
                 fechaDesdeInicial={fechaRecogida}
                 fechaHastaInicial={fechaLlegada}
                 abrirAgendaPorDefecto={
                   busquedaAplicada &&
-                  Boolean(lugarEntregaCompleto || fechaRecogida)
+                  Boolean(lugarEntrega.trim() || fechaRecogida)
                 }
               />
             ))}

@@ -208,15 +208,16 @@ export default function CarCard({
 
     const numeroLimpio = WHATSAPP_NUMERO.replace(/\D/g, "");
     const textoEncoded = encodeURIComponent(lineas.join("\n"));
-    const baseUrl = numeroLimpio
-      ? `https://wa.me/${numeroLimpio}`
-      : "https://wa.me/";
+    const urlWhatsApp = `https://api.whatsapp.com/send?phone=${numeroLimpio}&text=${textoEncoded}`;
 
-    window.open(
-      `${baseUrl}?text=${textoEncoded}`,
+    const nuevaVentana = window.open(
+      urlWhatsApp,
       "_blank",
       "noopener,noreferrer"
     );
+    if (!nuevaVentana) {
+      window.location.href = urlWhatsApp;
+    }
   };
 
   const tieneFoto = fotos.length > 0;
@@ -460,7 +461,7 @@ export default function CarCard({
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400"
               >
                 <MessageCircle className="h-4 w-4" />
-                <span>SOLICITAR POR WHATSAPP</span>
+                <span>SOLICITAR POR WHATSAPP (+1 809-253-3210)</span>
               </button>
             </form>
           )}

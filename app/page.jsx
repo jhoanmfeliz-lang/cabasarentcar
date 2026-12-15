@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { getVehiculos } from "../src/services/vehiculos";
 import CarCard from "../src/components/CarCard";
@@ -13,6 +13,9 @@ import {
   Building2,
   Store,
   ShieldCheck,
+  Menu,
+  X,
+  Car,
 } from "lucide-react";
 
 const LOGO_SRC = "/logocabasaadmin.png";
@@ -69,11 +72,25 @@ function soportaLugarEntrega(vehiculo, lugarSeleccionado) {
 export default function HomePage() {
   const [vehiculos, setVehiculos] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [menuAbierto, setMenuAbierto] = useState(false);
 
   const [lugarEntrega, setLugarEntrega] = useState("");
   const [fechaRecogida, setFechaRecogida] = useState("");
   const [fechaLlegada, setFechaLlegada] = useState("");
   const [busquedaAplicada, setBusquedaAplicada] = useState(false);
+
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuAbierto) return;
+    const handleClickFuera = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuAbierto(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickFuera);
+    return () => document.removeEventListener("mousedown", handleClickFuera);
+  }, [menuAbierto]);
 
   useEffect(() => {
     let activo = true;
@@ -116,13 +133,18 @@ export default function HomePage() {
     });
   }, [vehiculos, lugarEntrega, fechaRecogida, fechaLlegada]);
 
+  const irASeccion = (id) => {
+    setMenuAbierto(false);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   const handleBuscar = (e) => {
     e.preventDefault();
     setBusquedaAplicada(true);
-    const seccion = document.getElementById("vehiculos-disponibles");
-    if (seccion) {
-      seccion.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
+    irASeccion("vehiculos-disponibles");
   };
 
   const handleLimpiar = () => {
@@ -134,7 +156,7 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-[#050505] text-white selection:bg-orange-500 selection:text-black">
-      {/* ENCABEZADO CON LOGO ORIGINAL */}
+      {/* ENCABEZADO CON LOGO ORIGINAL Y MENÚ DESPLEGABLE */}
       <header className="border-b border-neutral-800/80 bg-[#050505]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link href="/" className="flex items-center gap-3">
@@ -155,18 +177,70 @@ export default function HomePage() {
             </div>
           </Link>
 
-          <Link
-            href="/admin"
-            className="flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-[#121212] px-3 py-2 text-xs font-bold text-neutral-200 transition hover:border-orange-500/60 hover:text-orange-400"
-          >
-            <ShieldCheck className="h-3.5 w-3.5 text-orange-500" />
-            <span>Admin</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <div ref={menuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setMenuAbierto((prev) => !prev)}
+                className="flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-[#121212] px-3 py-2 text-xs font-bold text-neutral-200 transition hover:border-orange-500/60 hover:text-orange-400"
+                aria-expanded={menuAbierto}
+              >
+                {menuAbierto ? (
+                  <X className="h-3.5 w-3.5 text-orange-500" />
+                ) : (
+                  <Menu className="h-3.5 w-3.5 text-orange-500" />
+                )}
+                <span>Menú</span>
+              </button>
+
+              {menuAbierto && (
+                <div className="fixed inset-x-4 top-20 z-50 rounded-2xl border border-neutral-800 bg-[#111111] p-1.5 text-white shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-56">
+                  <button
+                    type="button"
+                    onClick={() => irASeccion("paso-entrega")}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition hover:bg-orange-500/15 hover:text-orange-400"
+                  >
+                    <MapPin className="h-4 w-4 shrink-0 text-orange-500" />
+                    <span>Lugar de Entrega</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => irASeccion("vehiculos-disponibles")}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition hover:bg-orange-500/15 hover:text-orange-400"
+                  >
+                    <Car className="h-4 w-4 shrink-0 text-orange-500" />
+                    <span>Vehículos Disponibles</span>
+                  </button>
+
+                  <Link
+                    href="/admin"
+                    onClick={() => setMenuAbierto(false)}
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition hover:bg-orange-500/15 hover:text-orange-400"
+                  >
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-orange-500" />
+                    <span>Panel Admin</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            <Link
+              href="/admin"
+              className="flex items-center gap-1.5 rounded-xl border border-neutral-800 bg-[#121212] px-3 py-2 text-xs font-bold text-neutral-200 transition hover:border-orange-500/60 hover:text-orange-400"
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-orange-500" />
+              <span>Admin</span>
+            </Link>
+          </div>
         </div>
       </header>
 
       {/* PASO 1: LUGAR DE ENTREGA Y FECHAS */}
-      <section className="border-b border-neutral-800/80 bg-[#080808] px-4 py-7 sm:px-6 sm:py-10">
+      <section
+        id="paso-entrega"
+        className="border-b border-neutral-800/80 bg-[#080808] px-4 py-7 sm:px-6 sm:py-10"
+      >
         <div className="mx-auto max-w-5xl">
           <div className="mb-5 text-center">
             <span className="inline-block rounded-full border border-orange-500/30 bg-orange-500/10 px-3 py-1 text-[10px] font-extrabold tracking-wider text-orange-400 uppercase">

@@ -14,7 +14,6 @@ import {
   Plus,
   Trash2,
   Edit,
-  CheckCircle,
   X,
   Upload,
   RefreshCw,
@@ -54,6 +53,44 @@ function sumarDiasISO(fechaISO, dias) {
   const [y, m, d] = fechaISO.split("-").map(Number);
   const fecha = new Date(Date.UTC(y, m - 1, d + dias));
   return fecha.toISOString().slice(0, 10);
+}
+
+function obtenerDiasOcupadosSet(reservas = []) {
+  const ocupados = new Set();
+  if (!Array.isArray(reservas)) return ocupados;
+
+  reservas.forEach((r) => {
+    if (!r?.desde || !r?.hasta) return;
+    const finConBuffer = r.habilDesde
+      ? sumarDiasISO(r.habilDesde, -1)
+      : sumarDiasISO(r.hasta, 2);
+
+    let actual = r.desde;
+    let guard = 0;
+    while (actual && actual <= finConBuffer && guard < 366) {
+      ocupados.add(actual);
+      actual = sumarDiasISO(actual, 1);
+      guard += 1;
+    }
+  });
+
+  return ocupados;
+}
+
+function obtenerDiasDelMesISO(yearMonth) {
+  if (!yearMonth || !/^\d{4}-\d{2}$/.test(yearMonth)) return [];
+  const [y, m] = yearMonth.split("-").map(Number);
+  const totalDias = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const dias = [];
+  for (let d = 1; d <= totalDias; d += 1) {
+    const dd = String(d).padStart(2, "0");
+    const mm = String(m).padStart(2, "0");
+    dias.push({
+      iso: `${y}-${mm}-${dd}`,
+      numero: d,
+    });
+  }
+  return dias;
 }
 
 function calcularPesoKb(imagenes) {
@@ -158,14 +195,17 @@ export default function AdminPage() {
   const [vistaActiva, setVistaActiva] = useState("flota");
   const [calculadoraFlotante, setCalculadoraFlotante] = useState(false);
   const [mesSeleccionado, setMesSeleccionado] = useState("");
+  const [mesDisponibilidad, setMesDisponibilidad] = useState("");
 
   // Visor grande de fotos (Lightbox)
-  const [visorFotos, setVisorFotos] = useState(null); // { titulo, subtitulo, fotos, index }
+  const [visorFotos, setVisorFotos] = useState(null);
 
   const menuRef = useRef(null);
 
   useEffect(() => {
-    setMesSeleccionado(new Date().toISOString().slice(0, 7));
+    const mesActual = new Date().toISOString().slice(0, 7);
+    setMesSeleccionado(mesActual);
+    setMesDisponibilidad(mesActual);
   }, []);
 
   useEffect(() => {
@@ -716,6 +756,11 @@ export default function AdminPage() {
       vehiculoLider,
     };
   }, [historialGanancias, mesSeleccionado, vehiculos, gananciasPorVehiculo]);
+
+  const diasDelMes = useMemo(
+    () => obtenerDiasDelMesISO(mesDisponibilidad),
+    [mesDisponibilidad]
+  );
 
   const fotosForm =
     Array.isArray(form.imagenes) && form.imagenes.length > 0
@@ -1590,7 +1635,7 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* FECHAS OCUPADAS — DISEÑO LIMPIO Y COMPACTO */}
+              {/* FECHAS OCUPADAS — SENCILLO Y DIRECTO */}
               <div className="space-y-3 border-t border-neutral-800/70 pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider text-orange-500 uppercase">
@@ -1598,7 +1643,7 @@ export default function AdminPage() {
                     <span>FECHAS OCUPADAS</span>
                   </span>
                   <span className={`text-[11px] ${theme.muted}`}>
-                    Se aplican +2 días de buffer al finalizar
+                    +2 días de buffer al terminar cada renta
                   </span>
                 </div>
 
@@ -1751,22 +1796,39 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* SECCIÓN INFERIOR: FLOTA REGISTRADA */}
+          {/* SECCIÓN INFERIOR: FLOTA REGISTRADA CON DÍAS TACHADOS */}
           <div className={`rounded-2xl border p-6 sm:p-7 ${theme.card}`}>
-            <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-sm font-black tracking-wider uppercase">
-                Flota Registrada ({vehiculos.length})
-              </h2>
-              <button
-                type="button"
-                onClick={() => {
-                  cargarLocalStorage();
-                  cargarVehiculos();
-                }}
-                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
-              >
-                <RefreshCw className="h-3.5 w-3.5" /> Actualizar
-              </button>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-black tracking-wider uppercase">
+                  Flota Registrada ({vehiculos.length})
+                </h2>
+                <p className={`mt-0.5 text-[11px] ${theme.muted}`}>
+                  Los días tachados indican fechas no disponibles (incluye +2
+                  días de buffer).
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="month"
+                  value={mesDisponibilidad}
+                  onChange={(e) => setMesDisponibilidad(e.target.value)}
+                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-bold outline-none focus:border-orange-500 ${theme.dateInput}`}
+                  aria-label="Mes de disponibilidad"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    cargarLocalStorage();
+                    cargarVehiculos();
+                  }}
+                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" /> Actualizar
+                </button>
+              </div>
             </div>
 
             {loading ? (
@@ -1791,135 +1853,162 @@ export default function AdminPage() {
                       : [];
                   const gananciaAcumulada =
                     Number(gananciasPorVehiculo[v.id]) || 0;
+                  const diasOcupadosSet = obtenerDiasOcupadosSet(v.reservas);
 
                   return (
                     <div
                       key={v.id}
-                      className={`flex flex-col justify-between gap-4 rounded-2xl border p-4 transition hover:border-neutral-600 sm:flex-row sm:items-center ${theme.subCard}`}
+                      className={`space-y-3 rounded-2xl border p-4 transition hover:border-neutral-600 ${theme.subCard}`}
                     >
-                      <div className="flex items-center gap-4">
-                        <button
-                          type="button"
-                          disabled={fotosVehiculo.length === 0}
-                          onClick={() =>
-                            setVisorFotos({
-                              titulo: `${v.marca} ${v.modelo}`.trim(),
-                              subtitulo: `${v.año || "S/A"} · ${
-                                v.categoría || "Vehículo"
-                              }`,
-                              fotos: fotosVehiculo,
-                              index: 0,
-                            })
-                          }
-                          className={`group relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${theme.card} ${
-                            fotosVehiculo.length > 0
-                              ? "cursor-pointer hover:border-orange-500"
-                              : "cursor-default"
-                          }`}
-                          title={
-                            fotosVehiculo.length > 0
-                              ? "Clic para ver fotos en grande"
-                              : "Sin fotos"
-                          }
-                        >
-                          {fotosVehiculo[0] ? (
-                            <>
-                              <img
-                                src={fotosVehiculo[0]}
-                                alt={`${v.marca} ${v.modelo}`}
-                                className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
-                              />
-                              <span className="right-1 bottom-1 absolute flex items-center gap-0.5 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-orange-400">
-                                <Maximize2 className="h-2.5 w-2.5" />
-                                {fotosVehiculo.length > 1
-                                  ? `${fotosVehiculo.length} fotos`
-                                  : "Ampliar"}
-                              </span>
-                            </>
-                          ) : (
-                            <Car className="h-7 w-7 text-neutral-500" />
-                          )}
-                        </button>
-
-                        <div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-sm font-black">
-                              {v.marca} {v.modelo}
-                            </h3>
-                            <span className={`text-xs ${theme.muted}`}>
-                              ({v.año || "S/A"})
-                            </span>
-                            <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-400">
-                              ${v.precioDiario}/día
-                            </span>
-                            {fotosVehiculo.length > 1 && (
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${theme.btnSecondary}`}
-                              >
-                                {fotosVehiculo.length} fotos
-                              </span>
+                      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                        <div className="flex items-center gap-4">
+                          <button
+                            type="button"
+                            disabled={fotosVehiculo.length === 0}
+                            onClick={() =>
+                              setVisorFotos({
+                                titulo: `${v.marca} ${v.modelo}`.trim(),
+                                subtitulo: `${v.año || "S/A"} · ${
+                                  v.categoría || "Vehículo"
+                                }`,
+                                fotos: fotosVehiculo,
+                                index: 0,
+                              })
+                            }
+                            className={`group relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${theme.card} ${
+                              fotosVehiculo.length > 0
+                                ? "cursor-pointer hover:border-orange-500"
+                                : "cursor-default"
+                            }`}
+                            title={
+                              fotosVehiculo.length > 0
+                                ? "Clic para ver fotos en grande"
+                                : "Sin fotos"
+                            }
+                          >
+                            {fotosVehiculo[0] ? (
+                              <>
+                                <img
+                                  src={fotosVehiculo[0]}
+                                  alt={`${v.marca} ${v.modelo}`}
+                                  className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                                />
+                                <span className="right-1 bottom-1 absolute flex items-center gap-0.5 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-orange-400">
+                                  <Maximize2 className="h-2.5 w-2.5" />
+                                  {fotosVehiculo.length > 1
+                                    ? `${fotosVehiculo.length} fotos`
+                                    : "Ampliar"}
+                                </span>
+                              </>
+                            ) : (
+                              <Car className="h-7 w-7 text-neutral-500" />
                             )}
+                          </button>
+
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-sm font-black">
+                                {v.marca} {v.modelo}
+                              </h3>
+                              <span className={`text-xs ${theme.muted}`}>
+                                ({v.año || "S/A"})
+                              </span>
+                              <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-400">
+                                ${v.precioDiario}/día
+                              </span>
+                              {fotosVehiculo.length > 1 && (
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${theme.btnSecondary}`}
+                                >
+                                  {fotosVehiculo.length} fotos
+                                </span>
+                              )}
+                            </div>
+
+                            <p className={`mt-1 text-xs ${theme.muted}`}>
+                              {v.categoría} · {v.transmisión} · {v.combustible}{" "}
+                              · {v.pasajeros} pas.
+                            </p>
+
+                            <p className="mt-1 text-[11px] font-semibold text-emerald-400">
+                              Ganancia registrada: ${gananciaAcumulada} USD
+                            </p>
                           </div>
+                        </div>
 
-                          <p className={`mt-1 text-xs ${theme.muted}`}>
-                            {v.categoría} · {v.transmisión} · {v.combustible} ·{" "}
-                            {v.pasajeros} pas.
-                          </p>
+                        <div className="flex items-center justify-end gap-2">
+                          <select
+                            value={v.estado || "Disponible"}
+                            onChange={(e) =>
+                              handleCambioEstadoRapido(v.id, e.target.value)
+                            }
+                            className={`rounded-xl border px-2.5 py-2 text-xs font-semibold outline-none focus:border-orange-500 ${theme.input}`}
+                          >
+                            {ESTADOS.map((est) => (
+                              <option key={est} value={est}>
+                                {est}
+                              </option>
+                            ))}
+                          </select>
 
-                          <p className="mt-1 text-[11px] font-semibold text-emerald-400">
-                            Ganancia registrada: ${gananciaAcumulada} USD
-                          </p>
+                          <button
+                            type="button"
+                            onClick={() => handleStartEdit(v)}
+                            className={`rounded-xl border p-2 transition hover:border-orange-500 hover:text-orange-400 ${theme.btnSecondary}`}
+                            title="Editar vehículo"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </button>
 
-                          {Array.isArray(v.reservas) &&
-                            v.reservas.length > 0 && (
-                              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                {v.reservas.map((r, i) => (
-                                  <span
-                                    key={i}
-                                    className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300"
-                                  >
-                                    Rentado {r.desde} → {r.hasta} (Libre:{" "}
-                                    {r.habilDesde || sumarDiasISO(r.hasta, 2)})
-                                  </span>
-                                ))}
-                              </div>
-                            )}
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(v.id)}
+                            className={`rounded-xl border p-2 transition hover:border-red-500 hover:text-red-400 ${theme.btnSecondary}`}
+                            title="Eliminar vehículo"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-end gap-2">
-                        <select
-                          value={v.estado || "Disponible"}
-                          onChange={(e) =>
-                            handleCambioEstadoRapido(v.id, e.target.value)
-                          }
-                          className={`rounded-xl border px-2.5 py-2 text-xs font-semibold outline-none focus:border-orange-500 ${theme.input}`}
-                        >
-                          {ESTADOS.map((est) => (
-                            <option key={est} value={est}>
-                              {est}
-                            </option>
-                          ))}
-                        </select>
+                      {/* DÍAS DEL MES CON LOS NO DISPONIBLES TACHADOS */}
+                      {diasDelMes.length > 0 && (
+                        <div className={`rounded-xl border p-3 ${theme.card}`}>
+                          <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase">
+                            <span className={theme.muted}>
+                              Disponibilidad ({mesDisponibilidad})
+                            </span>
+                            <span className="text-red-400">
+                              Tachado = No disponible
+                            </span>
+                          </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleStartEdit(v)}
-                          className={`rounded-xl border p-2 transition hover:border-orange-500 hover:text-orange-400 ${theme.btnSecondary}`}
-                          title="Editar vehículo"
-                        >
-                          <Edit className="h-4 w-4" />
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(v.id)}
-                          className={`rounded-xl border p-2 transition hover:border-red-500 hover:text-red-400 ${theme.btnSecondary}`}
-                          title="Eliminar vehículo"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {diasDelMes.map((dia) => {
+                              const noDisponible = diasOcupadosSet.has(
+                                dia.iso
+                              );
+                              return (
+                                <span
+                                  key={dia.iso}
+                                  title={
+                                    noDisponible
+                                      ? `${dia.iso} — No disponible`
+                                      : `${dia.iso} — Disponible`
+                                  }
+                                  className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-bold ${
+                                    noDisponible
+                                      ? "border border-red-500/40 bg-red-500/15 text-red-400 line-through decoration-red-400 decoration-2 opacity-80"
+                                      : `border ${theme.subCard} ${theme.label}`
+                                  }`}
+                                >
+                                  {dia.numero}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

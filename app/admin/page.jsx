@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import {
   getVehiculos,
   addVehiculo,
@@ -875,16 +874,6 @@ export default function AdminPage() {
               Iniciar Sesión
             </button>
           </form>
-
-          <div className="mt-5 text-center">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-400 transition hover:text-orange-400"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Volver al catálogo</span>
-            </Link>
-          </div>
         </div>
       </main>
     );
@@ -895,8 +884,8 @@ export default function AdminPage() {
       className={`min-h-screen overflow-x-hidden transition-colors duration-200 selection:bg-orange-500 selection:text-black ${theme.page}`}
     >
       <header className={`border-b ${theme.header}`}>
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2.5 px-3.5 py-3 sm:gap-4 sm:px-6 sm:py-4">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3.5">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-3.5">
             <IsotipoAdmin size="md" darkMode={darkMode} />
             <div className="min-w-0">
               <h1 className="truncate text-sm font-black tracking-wider uppercase sm:text-lg">
@@ -912,12 +901,12 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             {vistaActiva === "ganancias" && (
               <button
                 type="button"
                 onClick={() => setVistaActiva("flota")}
-                className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs ${theme.btnSecondary}`}
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition sm:px-3.5 ${theme.btnSecondary}`}
               >
                 <ArrowLeft className="h-3.5 w-3.5 text-orange-500" />
                 <span>Flota</span>
@@ -929,7 +918,7 @@ export default function AdminPage() {
               <button
                 type="button"
                 onClick={() => setMenuAbierto((prev) => !prev)}
-                className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs ${theme.btnSecondary}`}
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition sm:px-3.5 ${theme.btnSecondary}`}
               >
                 <Menu className="h-3.5 w-3.5 text-orange-500" />
                 <span>Menú</span>
@@ -937,7 +926,7 @@ export default function AdminPage() {
 
               {menuAbierto && (
                 <div
-                  className={`fixed inset-x-4 top-24 z-50 rounded-2xl border p-1.5 shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-56 ${theme.dropdown}`}
+                  className={`fixed inset-x-4 top-20 z-50 rounded-2xl border p-1.5 shadow-2xl sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-2 sm:w-56 ${theme.dropdown}`}
                 >
                   <button
                     type="button"
@@ -990,18 +979,10 @@ export default function AdminPage() {
               )}
             </div>
 
-            <Link
-              href="/"
-              className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs ${theme.btnSecondary}`}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Catálogo</span>
-            </Link>
-
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-1 rounded-xl border border-red-900/60 bg-red-950/35 px-2.5 py-1.5 text-[11px] font-bold text-red-400 transition hover:bg-red-600 hover:text-white sm:gap-1.5 sm:px-3.5 sm:py-2 sm:text-xs"
+              className="flex items-center gap-1.5 rounded-xl border border-red-900/60 bg-red-950/35 px-3 py-2 text-xs font-bold text-red-400 transition hover:bg-red-600 hover:text-white sm:px-3.5"
               title="Cerrar sesión"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -1200,7 +1181,7 @@ export default function AdminPage() {
       {vistaActiva === "ganancias" ? (
         <section className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
           <div
-            className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 sm:p-5 ${theme.card}`}
+            className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 ${theme.card}`}
           >
             <div>
               <h2 className="flex items-center gap-2 text-sm font-black tracking-wider uppercase sm:text-base">
@@ -1231,7 +1212,7 @@ export default function AdminPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className={`rounded-2xl border p-4 sm:p-5 ${theme.card}`}>
+            <div className={`rounded-2xl border p-5 ${theme.card}`}>
               <div className="flex items-center justify-between text-xs font-bold uppercase">
                 <span className={theme.muted}>Total del Mes</span>
                 <DollarSign className="h-4 w-4 text-orange-500" />
@@ -1244,7 +1225,7 @@ export default function AdminPage() {
               </p>
             </div>
 
-            <div className={`rounded-2xl border p-4 sm:p-5 ${theme.card}`}>
+            <div className={`rounded-2xl border p-5 ${theme.card}`}>
               <div className="flex items-center justify-between text-xs font-bold uppercase">
                 <span className={theme.muted}>Ganancia General</span>
                 <TrendingUp className="h-4 w-4 text-emerald-500" />
@@ -1257,7 +1238,7 @@ export default function AdminPage() {
               </p>
             </div>
 
-            <div className={`rounded-2xl border p-4 sm:p-5 ${theme.card}`}>
+            <div className={`rounded-2xl border p-5 ${theme.card}`}>
               <div className="flex items-center justify-between text-xs font-bold uppercase">
                 <span className={theme.muted}>Promedio por Renta</span>
                 <BarChart3 className="h-4 w-4 text-sky-400" />
@@ -1270,7 +1251,7 @@ export default function AdminPage() {
               </p>
             </div>
 
-            <div className={`rounded-2xl border p-4 sm:p-5 ${theme.card}`}>
+            <div className={`rounded-2xl border p-5 ${theme.card}`}>
               <div className="flex items-center justify-between text-xs font-bold uppercase">
                 <span className={theme.muted}>Vehículo Líder</span>
                 <Award className="h-4 w-4 text-amber-400" />
@@ -1288,7 +1269,7 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <div className={`rounded-2xl border p-4 sm:p-6 ${theme.card}`}>
+          <div className={`rounded-2xl border p-5 sm:p-6 ${theme.card}`}>
             <h3 className="mb-4 text-xs font-black tracking-wider uppercase">
               Desglose por Vehículo ({mesSeleccionado || "Mes actual"})
             </h3>
@@ -1346,7 +1327,7 @@ export default function AdminPage() {
       ) : (
         <section className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
           {/* TARJETA SUPERIOR: AGREGAR / EDITAR VEHÍCULO */}
-          <div className={`rounded-2xl border p-4 sm:p-7 ${theme.card}`}>
+          <div className={`rounded-3xl border p-5 sm:p-7 ${theme.card}`}>
             <div className="mb-5 flex items-center justify-between gap-2 border-b border-neutral-800/80 pb-4 sm:mb-6">
               <h2 className="flex items-center gap-2 text-xs font-black tracking-wider text-orange-500 uppercase">
                 {editandoId ? (
@@ -1744,17 +1725,17 @@ export default function AdminPage() {
 
           {/* RESERVAS PENDIENTES */}
           {reservasPendientes.length > 0 && (
-            <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4 sm:p-5">
+            <div className="rounded-3xl border border-amber-500/40 bg-amber-500/5 p-5">
               <h2 className="mb-3 flex items-center gap-2 text-xs font-black tracking-wider text-amber-400 uppercase">
                 <Calendar className="h-4 w-4" />
                 <span>Reservas por Confirmar ({reservasPendientes.length})</span>
               </h2>
 
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {reservasPendientes.map((res) => (
                   <div
                     key={res.id}
-                    className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 ${theme.card}`}
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${theme.card}`}
                   >
                     <div className="text-xs">
                       <p className="font-black">
@@ -1781,7 +1762,7 @@ export default function AdminPage() {
                         type="button"
                         disabled={confirmandoId === res.id}
                         onClick={() => confirmarReservaPendiente(res)}
-                        className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-black text-black transition hover:bg-emerald-400 disabled:opacity-50"
+                        className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-black text-black transition hover:bg-emerald-400 disabled:opacity-50"
                       >
                         {confirmandoId === res.id
                           ? "Confirmando..."
@@ -1790,7 +1771,7 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => descartarReservaPendiente(res.id)}
-                        className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition hover:border-red-500 hover:text-red-400 ${theme.btnSecondary}`}
+                        className={`rounded-xl border px-3 py-2 text-xs font-semibold transition hover:border-red-500 hover:text-red-400 ${theme.btnSecondary}`}
                       >
                         Descartar
                       </button>
@@ -1801,11 +1782,11 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* SECCIÓN INFERIOR: FLOTA REGISTRADA (CALENDARIO DESPLEGABLE AL TOCAR) */}
-          <div className={`rounded-2xl border p-4 sm:p-7 ${theme.card}`}>
+          {/* SECCIÓN INFERIOR: CATÁLOGO / FLOTA REGISTRADA */}
+          <div className={`rounded-3xl border p-5 sm:p-7 ${theme.card}`}>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-black tracking-wider uppercase">
-                Flota Registrada ({vehiculos.length})
+                Catálogo y Flota ({vehiculos.length})
               </h2>
 
               <button
@@ -1814,7 +1795,7 @@ export default function AdminPage() {
                   cargarLocalStorage();
                   cargarVehiculos();
                 }}
-                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
+                className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
               >
                 <RefreshCw className="h-3.5 w-3.5" /> Actualizar
               </button>
@@ -1826,7 +1807,7 @@ export default function AdminPage() {
               </div>
             ) : vehiculos.length === 0 ? (
               <div
-                className={`rounded-xl border border-dashed py-12 text-center text-xs ${theme.subCard} ${theme.muted}`}
+                className={`rounded-2xl border border-dashed py-12 text-center text-xs ${theme.subCard} ${theme.muted}`}
               >
                 Aún no hay vehículos registrados. Usa el formulario de arriba para
                 agregar el primero.
@@ -1848,7 +1829,7 @@ export default function AdminPage() {
                   return (
                     <div
                       key={v.id}
-                      className={`space-y-3 rounded-2xl border p-4 transition hover:border-neutral-600 ${theme.subCard}`}
+                      className={`space-y-3.5 rounded-2xl border p-4 sm:p-5 transition hover:border-neutral-600 ${theme.subCard}`}
                     >
                       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                         <div className="flex items-start gap-3.5 sm:items-center sm:gap-4">
@@ -1865,7 +1846,7 @@ export default function AdminPage() {
                                 index: 0,
                               })
                             }
-                            className={`group relative flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border sm:h-20 sm:w-28 ${theme.card} ${
+                            className={`group relative flex h-24 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border sm:h-20 sm:w-28 ${theme.card} ${
                               fotosVehiculo.length > 0
                                 ? "cursor-pointer hover:border-orange-500"
                                 : "cursor-default"
@@ -1917,7 +1898,7 @@ export default function AdminPage() {
                           </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-end gap-2">
+                        <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
                           <button
                             type="button"
                             onClick={() =>
@@ -1925,7 +1906,7 @@ export default function AdminPage() {
                                 prev === v.id ? null : v.id
                               )
                             }
-                            className={`flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
+                            className={`flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold transition ${
                               calAbierto
                                 ? "border-orange-500 bg-orange-500 text-black"
                                 : theme.btnSecondary
@@ -1946,7 +1927,7 @@ export default function AdminPage() {
                             onChange={(e) =>
                               handleCambioEstadoRapido(v.id, e.target.value)
                             }
-                            className={`rounded-xl border px-2.5 py-2 text-xs font-semibold outline-none focus:border-orange-500 ${theme.input}`}
+                            className={`rounded-xl border px-3 py-2 text-xs font-semibold outline-none focus:border-orange-500 ${theme.input}`}
                           >
                             {ESTADOS.map((est) => (
                               <option key={est} value={est}>
@@ -1958,7 +1939,7 @@ export default function AdminPage() {
                           <button
                             type="button"
                             onClick={() => handleStartEdit(v)}
-                            className={`rounded-xl border p-2 transition hover:border-orange-500 hover:text-orange-400 ${theme.btnSecondary}`}
+                            className={`rounded-xl border p-2.5 transition hover:border-orange-500 hover:text-orange-400 ${theme.btnSecondary}`}
                             title="Editar vehículo"
                           >
                             <Edit className="h-4 w-4" />
@@ -1967,7 +1948,7 @@ export default function AdminPage() {
                           <button
                             type="button"
                             onClick={() => handleDelete(v.id)}
-                            className={`rounded-xl border p-2 transition hover:border-red-500 hover:text-red-400 ${theme.btnSecondary}`}
+                            className={`rounded-xl border p-2.5 transition hover:border-red-500 hover:text-red-400 ${theme.btnSecondary}`}
                             title="Eliminar vehículo"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -1977,7 +1958,9 @@ export default function AdminPage() {
 
                       {/* DESPLIEGUE DE DÍAS TACHADOS SOLO CUANDO SE PULSA "FECHAS" */}
                       {calAbierto && diasDelMes.length > 0 && (
-                        <div className={`space-y-2.5 rounded-xl border p-3 ${theme.card}`}>
+                        <div
+                          className={`space-y-2.5 rounded-xl border p-3.5 ${theme.card}`}
+                        >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-[10px] font-extrabold tracking-wider text-orange-500 uppercase">
                               Días no disponibles (tachados)

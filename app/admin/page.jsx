@@ -32,6 +32,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Maximize2,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 const CATEGORIAS = ["Sedán", "SUV", "Camioneta", "Compacto", "Lujo"];
@@ -100,7 +102,7 @@ function calcularPesoKb(imagenes) {
   return Math.round((texto.length * 3) / 4 / 1024);
 }
 
-function comprimirImagen(file, maxWidth = 800, calidad = 0.7) {
+function comprimirImagen(file, maxWidth = 900, calidad = 0.72) {
   return new Promise((resolve, reject) => {
     if (!file) {
       reject(new Error("Archivo no válido"));
@@ -162,7 +164,7 @@ function IsotipoAdmin({ size = "md", darkMode = true }) {
   const boxClass =
     size === "lg"
       ? "mb-3 h-20 w-20 rounded-2xl p-2"
-      : "h-12 w-12 rounded-xl p-1.5";
+      : "h-11 w-11 sm:h-12 sm:w-12 rounded-xl p-1.5";
 
   return (
     <div
@@ -195,9 +197,12 @@ export default function AdminPage() {
   const [vistaActiva, setVistaActiva] = useState("flota");
   const [calculadoraFlotante, setCalculadoraFlotante] = useState(false);
   const [mesSeleccionado, setMesSeleccionado] = useState("");
+
+  // Calendario desplegable por vehículo (cerrado por defecto)
+  const [calendarioAbiertoId, setCalendarioAbiertoId] = useState(null);
   const [mesDisponibilidad, setMesDisponibilidad] = useState("");
 
-  // Visor grande de fotos (Lightbox)
+  // Visor en pantalla grande de fotos / vehículo
   const [visorFotos, setVisorFotos] = useState(null);
 
   const menuRef = useRef(null);
@@ -447,7 +452,7 @@ export default function AdminPage() {
       const seleccionadas = archivos.slice(0, cupoDisponible);
       const comprimidas = [];
       for (const archivo of seleccionadas) {
-        const base64 = await comprimirImagen(archivo, 800, 0.7);
+        const base64 = await comprimirImagen(archivo, 900, 0.72);
         comprimidas.push(base64);
       }
 
@@ -812,7 +817,7 @@ export default function AdminPage() {
   if (!autenticado) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#050505] px-4 text-white selection:bg-orange-500 selection:text-black">
-        <div className="w-full max-w-sm rounded-3xl border border-neutral-800 bg-[#0a0a0a] p-7 shadow-2xl">
+        <div className="w-full max-w-sm rounded-3xl border border-neutral-800 bg-[#0a0a0a] p-6 sm:p-7 shadow-2xl">
           <div className="mb-6 flex flex-col items-center text-center">
             <IsotipoAdmin size="lg" darkMode={true} />
             <span className="mb-1 inline-flex items-center gap-1 rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[10px] font-extrabold tracking-wider text-orange-400 uppercase">
@@ -887,44 +892,44 @@ export default function AdminPage() {
 
   return (
     <main
-      className={`min-h-screen transition-colors duration-200 selection:bg-orange-500 selection:text-black ${theme.page}`}
+      className={`min-h-screen overflow-x-hidden transition-colors duration-200 selection:bg-orange-500 selection:text-black ${theme.page}`}
     >
       <header className={`border-b ${theme.header}`}>
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-3.5">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
             <IsotipoAdmin size="md" darkMode={darkMode} />
-            <div>
-              <h1 className="text-lg font-black tracking-wider uppercase">
+            <div className="min-w-0">
+              <h1 className="truncate text-sm font-black tracking-wider uppercase sm:text-lg">
                 {vistaActiva === "ganancias"
                   ? "GANANCIAS Y RENDIMIENTO"
                   : "PANEL ADMINISTRATIVO"}
               </h1>
               <p
-                className={`text-[10px] font-bold tracking-widest uppercase ${theme.muted}`}
+                className={`truncate text-[10px] font-bold tracking-widest uppercase ${theme.muted}`}
               >
                 MARGEN DE GANANCIA: ${margenTotalFlota} USD
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {vistaActiva === "ganancias" && (
               <button
                 type="button"
                 onClick={() => setVistaActiva("flota")}
-                className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${theme.btnSecondary}`}
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-bold transition sm:px-3.5 sm:text-xs ${theme.btnSecondary}`}
               >
                 <ArrowLeft className="h-3.5 w-3.5 text-orange-500" />
-                <span>Volver a Flota</span>
+                <span>Flota</span>
               </button>
             )}
 
-            {/* BOTÓN MENÚ DESPLEGABLE */}
+            {/* BOTÓN MENÚ DESPLEGABLE ADAPTADO A MÓVIL */}
             <div ref={menuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setMenuAbierto((prev) => !prev)}
-                className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${theme.btnSecondary}`}
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-bold transition sm:px-3.5 sm:text-xs ${theme.btnSecondary}`}
               >
                 <Menu className="h-3.5 w-3.5 text-orange-500" />
                 <span>Menú</span>
@@ -932,7 +937,7 @@ export default function AdminPage() {
 
               {menuAbierto && (
                 <div
-                  className={`absolute right-0 z-30 mt-2 w-56 rounded-2xl border p-1.5 ${theme.dropdown}`}
+                  className={`absolute right-0 z-40 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-2xl border p-1.5 ${theme.dropdown}`}
                 >
                   <button
                     type="button"
@@ -941,12 +946,12 @@ export default function AdminPage() {
                   >
                     {darkMode ? (
                       <>
-                        <Sun className="h-4 w-4 text-orange-500" />
+                        <Sun className="h-4 w-4 shrink-0 text-orange-500" />
                         <span>Modo Claro</span>
                       </>
                     ) : (
                       <>
-                        <Moon className="h-4 w-4 text-orange-500" />
+                        <Moon className="h-4 w-4 shrink-0 text-orange-500" />
                         <span>Modo Oscuro</span>
                       </>
                     )}
@@ -962,7 +967,7 @@ export default function AdminPage() {
                     }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition hover:bg-orange-500/15 hover:text-orange-500"
                   >
-                    <TrendingUp className="h-4 w-4 text-orange-500" />
+                    <TrendingUp className="h-4 w-4 shrink-0 text-orange-500" />
                     <span>
                       {vistaActiva === "ganancias"
                         ? "Ver Flota y Vehículos"
@@ -978,7 +983,7 @@ export default function AdminPage() {
                     }}
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition hover:bg-orange-500/15 hover:text-orange-500"
                   >
-                    <Calculator className="h-4 w-4 text-orange-500" />
+                    <Calculator className="h-4 w-4 shrink-0 text-orange-500" />
                     <span>Calculadora</span>
                   </button>
                 </div>
@@ -987,16 +992,16 @@ export default function AdminPage() {
 
             <Link
               href="/"
-              className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${theme.btnSecondary}`}
+              className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[11px] font-bold transition sm:px-3.5 sm:text-xs ${theme.btnSecondary}`}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Ver Catálogo</span>
+              <span>Catálogo</span>
             </Link>
 
             <button
               type="button"
               onClick={handleLogout}
-              className="flex items-center gap-1.5 rounded-xl border border-red-900/60 bg-red-950/35 px-3.5 py-2 text-xs font-bold text-red-400 transition hover:bg-red-600 hover:text-white"
+              className="flex items-center gap-1.5 rounded-xl border border-red-900/60 bg-red-950/35 px-3 py-2 text-[11px] font-bold text-red-400 transition hover:bg-red-600 hover:text-white sm:px-3.5 sm:text-xs"
               title="Cerrar sesión"
             >
               <LogOut className="h-3.5 w-3.5" />
@@ -1006,47 +1011,47 @@ export default function AdminPage() {
         </div>
       </header>
 
-      {/* VISOR GRANDE DE FOTOS DEL VEHÍCULO */}
+      {/* VISTA PREVIA EN PANTALLA GRANDE */}
       {visorFotos && visorFotos.fotos.length > 0 && (
         <div
           onClick={() => setVisorFotos(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-2 sm:p-6 backdrop-blur-xs"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl overflow-hidden rounded-2xl border border-neutral-800 bg-[#0d0d0d] text-white shadow-2xl"
+            className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-[#0c0c0c] text-white shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-neutral-800 px-4 py-3">
-              <div>
-                <h3 className="text-sm font-black tracking-wide uppercase">
+            <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-black tracking-wide uppercase sm:text-base">
                   {visorFotos.titulo}
                 </h3>
                 {visorFotos.subtitulo && (
-                  <p className="text-[11px] text-neutral-400">
+                  <p className="truncate text-[11px] text-neutral-400">
                     {visorFotos.subtitulo}
                   </p>
                 )}
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 items-center gap-2.5">
                 <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-400">
                   {visorFotos.index + 1} / {visorFotos.fotos.length}
                 </span>
                 <button
                   type="button"
                   onClick={() => setVisorFotos(null)}
-                  className="rounded-lg border border-neutral-800 bg-[#161616] p-1.5 text-neutral-300 transition hover:border-orange-500 hover:text-white"
-                  aria-label="Cerrar vista previa"
+                  className="rounded-lg border border-neutral-800 bg-[#161616] p-2 text-neutral-300 transition hover:border-orange-500 hover:text-white"
+                  aria-label="Cerrar pantalla grande"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="relative flex max-h-[70vh] min-h-[260px] items-center justify-center bg-black">
+            <div className="relative flex min-h-[55vh] flex-1 items-center justify-center bg-black sm:min-h-[68vh]">
               <img
                 src={visorFotos.fotos[visorFotos.index]}
                 alt={`${visorFotos.titulo} — foto ${visorFotos.index + 1}`}
-                className="max-h-[70vh] w-full object-contain"
+                className="max-h-[75vh] w-full object-contain"
               />
 
               {visorFotos.fotos.length > 1 && (
@@ -1061,7 +1066,7 @@ export default function AdminPage() {
                           prev.fotos.length,
                       }))
                     }
-                    className="absolute left-3 flex h-10 w-10 items-center justify-center rounded-full border border-neutral-700 bg-black/75 text-white transition hover:border-orange-500 hover:text-orange-400"
+                    className="absolute left-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-neutral-700 bg-black/80 text-white transition hover:border-orange-500 hover:text-orange-400 sm:left-4"
                     aria-label="Foto anterior"
                   >
                     <ChevronLeft className="h-5 w-5" />
@@ -1074,7 +1079,7 @@ export default function AdminPage() {
                         index: (prev.index + 1) % prev.fotos.length,
                       }))
                     }
-                    className="absolute right-3 flex h-10 w-10 items-center justify-center rounded-full border border-neutral-700 bg-black/75 text-white transition hover:border-orange-500 hover:text-orange-400"
+                    className="absolute right-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-neutral-700 bg-black/80 text-white transition hover:border-orange-500 hover:text-orange-400 sm:right-4"
                     aria-label="Foto siguiente"
                   >
                     <ChevronRight className="h-5 w-5" />
@@ -1084,7 +1089,7 @@ export default function AdminPage() {
             </div>
 
             {visorFotos.fotos.length > 1 && (
-              <div className="flex items-center justify-center gap-2.5 border-t border-neutral-800 bg-[#0a0a0a] p-3">
+              <div className="flex items-center justify-center gap-2.5 border-t border-neutral-800 bg-[#090909] p-3">
                 {visorFotos.fotos.map((src, i) => (
                   <button
                     key={i}
@@ -1114,7 +1119,7 @@ export default function AdminPage() {
       {/* CALCULADORA FLOTANTE */}
       {calculadoraFlotante && (
         <div
-          className={`fixed right-5 bottom-5 z-40 w-72 rounded-2xl border p-4 shadow-2xl ${theme.card}`}
+          className={`fixed right-3 bottom-3 left-3 z-40 rounded-2xl border p-4 shadow-2xl sm:right-5 sm:bottom-5 sm:left-auto sm:w-72 ${theme.card}`}
         >
           <div className="mb-3 flex items-center justify-between border-b border-neutral-800/30 pb-2">
             <span className="flex items-center gap-1.5 text-xs font-black tracking-wider text-orange-500 uppercase">
@@ -1193,12 +1198,12 @@ export default function AdminPage() {
       )}
 
       {vistaActiva === "ganancias" ? (
-        <section className="mx-auto max-w-5xl space-y-6 px-6 py-8">
+        <section className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
           <div
-            className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 ${theme.card}`}
+            className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-4 sm:p-5 ${theme.card}`}
           >
             <div>
-              <h2 className="flex items-center gap-2 text-base font-black tracking-wider uppercase">
+              <h2 className="flex items-center gap-2 text-sm font-black tracking-wider uppercase sm:text-base">
                 <BarChart3 className="h-5 w-5 text-orange-500" />
                 <span>Ganancias del Mes y Rendimiento</span>
               </h2>
@@ -1226,7 +1231,7 @@ export default function AdminPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className={`rounded-2xl border p-5 ${theme.card}`}>
+            <div className={`rounded-2xl border p-4 sm:p-5 ${theme.card}`}>
               <div className="flex items-center justify-between text-xs font-bold uppercase">
                 <span className={theme.muted}>Total del Mes</span>
                 <DollarSign className="h-4 w-4 text-orange-500" />
@@ -1239,7 +1244,7 @@ export default function AdminPage() {
               </p>
             </div>
 
-            <div className={`rounded-2xl border p-5 ${theme.card}`}>
+            <div className={`rounded-2xl border p-4 sm:p-5 ${theme.card}`}>
               <div className="flex items-center justify-between text-xs font-bold uppercase">
                 <span className={theme.muted}>Ganancia General</span>
                 <TrendingUp className="h-4 w-4 text-emerald-500" />
@@ -1252,7 +1257,7 @@ export default function AdminPage() {
               </p>
             </div>
 
-            <div className={`rounded-2xl border p-5 ${theme.card}`}>
+            <div className={`rounded-2xl border p-4 sm:p-5 ${theme.card}`}>
               <div className="flex items-center justify-between text-xs font-bold uppercase">
                 <span className={theme.muted}>Promedio por Renta</span>
                 <BarChart3 className="h-4 w-4 text-sky-400" />
@@ -1265,7 +1270,7 @@ export default function AdminPage() {
               </p>
             </div>
 
-            <div className={`rounded-2xl border p-5 ${theme.card}`}>
+            <div className={`rounded-2xl border p-4 sm:p-5 ${theme.card}`}>
               <div className="flex items-center justify-between text-xs font-bold uppercase">
                 <span className={theme.muted}>Vehículo Líder</span>
                 <Award className="h-4 w-4 text-amber-400" />
@@ -1283,7 +1288,7 @@ export default function AdminPage() {
             </div>
           </div>
 
-          <div className={`rounded-2xl border p-6 ${theme.card}`}>
+          <div className={`rounded-2xl border p-4 sm:p-6 ${theme.card}`}>
             <h3 className="mb-4 text-xs font-black tracking-wider uppercase">
               Desglose por Vehículo ({mesSeleccionado || "Mes actual"})
             </h3>
@@ -1339,19 +1344,19 @@ export default function AdminPage() {
           </div>
         </section>
       ) : (
-        <section className="mx-auto max-w-5xl space-y-8 px-6 py-8">
+        <section className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
           {/* TARJETA SUPERIOR: AGREGAR / EDITAR VEHÍCULO */}
-          <div className={`rounded-2xl border p-6 sm:p-7 ${theme.card}`}>
-            <div className="mb-6 flex items-center justify-between border-b border-neutral-800/80 pb-4">
+          <div className={`rounded-2xl border p-4 sm:p-7 ${theme.card}`}>
+            <div className="mb-5 flex items-center justify-between gap-2 border-b border-neutral-800/80 pb-4 sm:mb-6">
               <h2 className="flex items-center gap-2 text-xs font-black tracking-wider text-orange-500 uppercase">
                 {editandoId ? (
                   <>
-                    <Edit className="h-4 w-4" />
+                    <Edit className="h-4 w-4 shrink-0" />
                     <span>EDITAR VEHÍCULO</span>
                   </>
                 ) : (
                   <>
-                    <Plus className="h-4 w-4" />
+                    <Plus className="h-4 w-4 shrink-0" />
                     <span>AGREGAR NUEVO VEHÍCULO</span>
                   </>
                 )}
@@ -1360,14 +1365,14 @@ export default function AdminPage() {
                 <button
                   type="button"
                   onClick={resetForm}
-                  className="flex items-center gap-1 text-xs font-semibold text-neutral-400 hover:text-white"
+                  className="flex shrink-0 items-center gap-1 text-xs font-semibold text-neutral-400 hover:text-white"
                 >
-                  <X className="h-3.5 w-3.5" /> Cancelar edición
+                  <X className="h-3.5 w-3.5" /> Cancelar
                 </button>
               )}
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
               {/* FILA 1: MARCA, MODELO, AÑO */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div>
@@ -1544,7 +1549,7 @@ export default function AdminPage() {
                           })
                         }
                         className="block h-24 w-full text-left"
-                        title="Ver foto en grande"
+                        title="Ver en pantalla grande"
                       >
                         <img
                           src={fotoSrc}
@@ -1553,7 +1558,7 @@ export default function AdminPage() {
                         />
                         <span className="right-1.5 bottom-1.5 absolute flex items-center gap-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
                           <Maximize2 className="h-2.5 w-2.5 text-orange-400" />
-                          Ver
+                          Pantalla grande
                         </span>
                       </button>
                       <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-orange-400">
@@ -1635,7 +1640,7 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* FECHAS OCUPADAS — SENCILLO Y DIRECTO */}
+              {/* FECHAS OCUPADAS — SENCILLO */}
               <div className="space-y-3 border-t border-neutral-800/70 pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider text-orange-500 uppercase">
@@ -1722,7 +1727,7 @@ export default function AdminPage() {
                 <button
                   type="submit"
                   disabled={guardando}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400 disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400 disabled:opacity-60 sm:w-auto"
                 >
                   <Plus className="h-4 w-4" />
                   <span>
@@ -1739,7 +1744,7 @@ export default function AdminPage() {
 
           {/* RESERVAS PENDIENTES */}
           {reservasPendientes.length > 0 && (
-            <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-5">
+            <div className="rounded-2xl border border-amber-500/40 bg-amber-500/5 p-4 sm:p-5">
               <h2 className="mb-3 flex items-center gap-2 text-xs font-black tracking-wider text-amber-400 uppercase">
                 <Calendar className="h-4 w-4" />
                 <span>Reservas por Confirmar ({reservasPendientes.length})</span>
@@ -1796,39 +1801,23 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* SECCIÓN INFERIOR: FLOTA REGISTRADA CON DÍAS TACHADOS */}
-          <div className={`rounded-2xl border p-6 sm:p-7 ${theme.card}`}>
+          {/* SECCIÓN INFERIOR: FLOTA REGISTRADA (CALENDARIO DESPLEGABLE AL TOCAR) */}
+          <div className={`rounded-2xl border p-4 sm:p-7 ${theme.card}`}>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-black tracking-wider uppercase">
-                  Flota Registrada ({vehiculos.length})
-                </h2>
-                <p className={`mt-0.5 text-[11px] ${theme.muted}`}>
-                  Los días tachados indican fechas no disponibles (incluye +2
-                  días de buffer).
-                </p>
-              </div>
+              <h2 className="text-sm font-black tracking-wider uppercase">
+                Flota Registrada ({vehiculos.length})
+              </h2>
 
-              <div className="flex items-center gap-2">
-                <input
-                  type="month"
-                  value={mesDisponibilidad}
-                  onChange={(e) => setMesDisponibilidad(e.target.value)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-xs font-bold outline-none focus:border-orange-500 ${theme.dateInput}`}
-                  aria-label="Mes de disponibilidad"
-                />
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    cargarLocalStorage();
-                    cargarVehiculos();
-                  }}
-                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
-                >
-                  <RefreshCw className="h-3.5 w-3.5" /> Actualizar
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  cargarLocalStorage();
+                  cargarVehiculos();
+                }}
+                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> Actualizar
+              </button>
             </div>
 
             {loading ? (
@@ -1854,6 +1843,7 @@ export default function AdminPage() {
                   const gananciaAcumulada =
                     Number(gananciasPorVehiculo[v.id]) || 0;
                   const diasOcupadosSet = obtenerDiasOcupadosSet(v.reservas);
+                  const calAbierto = calendarioAbiertoId === v.id;
 
                   return (
                     <div
@@ -1861,7 +1851,7 @@ export default function AdminPage() {
                       className={`space-y-3 rounded-2xl border p-4 transition hover:border-neutral-600 ${theme.subCard}`}
                     >
                       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-start gap-3.5 sm:items-center sm:gap-4">
                           <button
                             type="button"
                             disabled={fotosVehiculo.length === 0}
@@ -1870,19 +1860,19 @@ export default function AdminPage() {
                                 titulo: `${v.marca} ${v.modelo}`.trim(),
                                 subtitulo: `${v.año || "S/A"} · ${
                                   v.categoría || "Vehículo"
-                                }`,
+                                } · $${v.precioDiario}/día`,
                                 fotos: fotosVehiculo,
                                 index: 0,
                               })
                             }
-                            className={`group relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${theme.card} ${
+                            className={`group relative flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border sm:h-20 sm:w-28 ${theme.card} ${
                               fotosVehiculo.length > 0
                                 ? "cursor-pointer hover:border-orange-500"
                                 : "cursor-default"
                             }`}
                             title={
                               fotosVehiculo.length > 0
-                                ? "Clic para ver fotos en grande"
+                                ? "Ver vehículo en pantalla grande"
                                 : "Sin fotos"
                             }
                           >
@@ -1895,9 +1885,7 @@ export default function AdminPage() {
                                 />
                                 <span className="right-1 bottom-1 absolute flex items-center gap-0.5 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-orange-400">
                                   <Maximize2 className="h-2.5 w-2.5" />
-                                  {fotosVehiculo.length > 1
-                                    ? `${fotosVehiculo.length} fotos`
-                                    : "Ampliar"}
+                                  Grande
                                 </span>
                               </>
                             ) : (
@@ -1905,7 +1893,7 @@ export default function AdminPage() {
                             )}
                           </button>
 
-                          <div>
+                          <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <h3 className="text-sm font-black">
                                 {v.marca} {v.modelo}
@@ -1916,13 +1904,6 @@ export default function AdminPage() {
                               <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-400">
                                 ${v.precioDiario}/día
                               </span>
-                              {fotosVehiculo.length > 1 && (
-                                <span
-                                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${theme.btnSecondary}`}
-                                >
-                                  {fotosVehiculo.length} fotos
-                                </span>
-                              )}
                             </div>
 
                             <p className={`mt-1 text-xs ${theme.muted}`}>
@@ -1936,7 +1917,30 @@ export default function AdminPage() {
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-end gap-2">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCalendarioAbiertoId((prev) =>
+                                prev === v.id ? null : v.id
+                              )
+                            }
+                            className={`flex items-center gap-1 rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
+                              calAbierto
+                                ? "border-orange-500 bg-orange-500 text-black"
+                                : theme.btnSecondary
+                            }`}
+                            title="Ver días ocupados tachados"
+                          >
+                            <Calendar className="h-3.5 w-3.5" />
+                            <span>Fechas</span>
+                            {calAbierto ? (
+                              <ChevronUp className="h-3.5 w-3.5" />
+                            ) : (
+                              <ChevronDown className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+
                           <select
                             value={v.estado || "Disponible"}
                             onChange={(e) =>
@@ -1971,16 +1975,22 @@ export default function AdminPage() {
                         </div>
                       </div>
 
-                      {/* DÍAS DEL MES CON LOS NO DISPONIBLES TACHADOS */}
-                      {diasDelMes.length > 0 && (
-                        <div className={`rounded-xl border p-3 ${theme.card}`}>
-                          <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase">
-                            <span className={theme.muted}>
-                              Disponibilidad ({mesDisponibilidad})
+                      {/* DESPLIEGUE DE DÍAS TACHADOS SOLO CUANDO SE PULSA "FECHAS" */}
+                      {calAbierto && diasDelMes.length > 0 && (
+                        <div className={`space-y-2.5 rounded-xl border p-3 ${theme.card}`}>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[10px] font-extrabold tracking-wider text-orange-500 uppercase">
+                              Días no disponibles (tachados)
                             </span>
-                            <span className="text-red-400">
-                              Tachado = No disponible
-                            </span>
+                            <input
+                              type="month"
+                              value={mesDisponibilidad}
+                              onChange={(e) =>
+                                setMesDisponibilidad(e.target.value)
+                              }
+                              className={`rounded-lg border px-2 py-1 text-[11px] font-bold outline-none focus:border-orange-500 ${theme.dateInput}`}
+                              aria-label="Seleccionar mes"
+                            />
                           </div>
 
                           <div className="flex flex-wrap gap-1.5">

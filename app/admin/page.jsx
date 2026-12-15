@@ -30,6 +30,9 @@ import {
   DollarSign,
   Award,
   BarChart3,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
 } from "lucide-react";
 
 const CATEGORIAS = ["Sedán", "SUV", "Camioneta", "Compacto", "Lujo"];
@@ -156,11 +159,35 @@ export default function AdminPage() {
   const [calculadoraFlotante, setCalculadoraFlotante] = useState(false);
   const [mesSeleccionado, setMesSeleccionado] = useState("");
 
+  // Visor grande de fotos (Lightbox)
+  const [visorFotos, setVisorFotos] = useState(null); // { titulo, subtitulo, fotos, index }
+
   const menuRef = useRef(null);
 
   useEffect(() => {
     setMesSeleccionado(new Date().toISOString().slice(0, 7));
   }, []);
+
+  useEffect(() => {
+    if (!visorFotos) return;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setVisorFotos(null);
+      } else if (e.key === "ArrowRight" && visorFotos.fotos.length > 1) {
+        setVisorFotos((prev) => ({
+          ...prev,
+          index: (prev.index + 1) % prev.fotos.length,
+        }));
+      } else if (e.key === "ArrowLeft" && visorFotos.fotos.length > 1) {
+        setVisorFotos((prev) => ({
+          ...prev,
+          index: (prev.index - 1 + prev.fotos.length) % prev.fotos.length,
+        }));
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [visorFotos]);
 
   // Estado de Calculadora
   const [calcDisplay, setCalcDisplay] = useState("0");
@@ -706,7 +733,7 @@ export default function AdminPage() {
         card: "border-neutral-800/90 bg-[#0c0c0c]",
         subCard: "border-neutral-800/80 bg-[#141414]",
         input: "border-neutral-800 bg-[#121212] text-white",
-        dateInput: "border-neutral-800 bg-[#171717] text-white",
+        dateInput: "border-neutral-800/90 bg-[#121212] text-neutral-100",
         label: "text-neutral-300",
         muted: "text-neutral-400",
         btnSecondary:
@@ -933,6 +960,111 @@ export default function AdminPage() {
           </div>
         </div>
       </header>
+
+      {/* VISOR GRANDE DE FOTOS DEL VEHÍCULO */}
+      {visorFotos && visorFotos.fotos.length > 0 && (
+        <div
+          onClick={() => setVisorFotos(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-3xl overflow-hidden rounded-2xl border border-neutral-800 bg-[#0d0d0d] text-white shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-neutral-800 px-4 py-3">
+              <div>
+                <h3 className="text-sm font-black tracking-wide uppercase">
+                  {visorFotos.titulo}
+                </h3>
+                {visorFotos.subtitulo && (
+                  <p className="text-[11px] text-neutral-400">
+                    {visorFotos.subtitulo}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-400">
+                  {visorFotos.index + 1} / {visorFotos.fotos.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setVisorFotos(null)}
+                  className="rounded-lg border border-neutral-800 bg-[#161616] p-1.5 text-neutral-300 transition hover:border-orange-500 hover:text-white"
+                  aria-label="Cerrar vista previa"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="relative flex max-h-[70vh] min-h-[260px] items-center justify-center bg-black">
+              <img
+                src={visorFotos.fotos[visorFotos.index]}
+                alt={`${visorFotos.titulo} — foto ${visorFotos.index + 1}`}
+                className="max-h-[70vh] w-full object-contain"
+              />
+
+              {visorFotos.fotos.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisorFotos((prev) => ({
+                        ...prev,
+                        index:
+                          (prev.index - 1 + prev.fotos.length) %
+                          prev.fotos.length,
+                      }))
+                    }
+                    className="absolute left-3 flex h-10 w-10 items-center justify-center rounded-full border border-neutral-700 bg-black/75 text-white transition hover:border-orange-500 hover:text-orange-400"
+                    aria-label="Foto anterior"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisorFotos((prev) => ({
+                        ...prev,
+                        index: (prev.index + 1) % prev.fotos.length,
+                      }))
+                    }
+                    className="absolute right-3 flex h-10 w-10 items-center justify-center rounded-full border border-neutral-700 bg-black/75 text-white transition hover:border-orange-500 hover:text-orange-400"
+                    aria-label="Foto siguiente"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </>
+              )}
+            </div>
+
+            {visorFotos.fotos.length > 1 && (
+              <div className="flex items-center justify-center gap-2.5 border-t border-neutral-800 bg-[#0a0a0a] p-3">
+                {visorFotos.fotos.map((src, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() =>
+                      setVisorFotos((prev) => ({ ...prev, index: i }))
+                    }
+                    className={`h-14 w-20 overflow-hidden rounded-lg border transition ${
+                      visorFotos.index === i
+                        ? "border-orange-500 ring-2 ring-orange-500/30"
+                        : "border-neutral-800 opacity-60 hover:opacity-100"
+                    }`}
+                  >
+                    <img
+                      src={src}
+                      alt={`Miniatura ${i + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* CALCULADORA FLOTANTE */}
       {calculadoraFlotante && (
@@ -1352,13 +1484,33 @@ export default function AdminPage() {
                   {fotosForm.map((fotoSrc, idx) => (
                     <div
                       key={idx}
-                      className={`relative overflow-hidden rounded-xl border ${theme.subCard}`}
+                      className={`group relative overflow-hidden rounded-xl border ${theme.subCard}`}
                     >
-                      <img
-                        src={fotoSrc}
-                        alt={`Vista previa ${idx + 1}`}
-                        className="h-24 w-full object-cover"
-                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setVisorFotos({
+                            titulo:
+                              `${form.marca} ${form.modelo}`.trim() ||
+                              "Vista previa del vehículo",
+                            subtitulo: form.año ? `Año ${form.año}` : "",
+                            fotos: fotosForm,
+                            index: idx,
+                          })
+                        }
+                        className="block h-24 w-full text-left"
+                        title="Ver foto en grande"
+                      >
+                        <img
+                          src={fotoSrc}
+                          alt={`Vista previa ${idx + 1}`}
+                          className="h-24 w-full object-cover transition duration-200 group-hover:scale-105"
+                        />
+                        <span className="right-1.5 bottom-1.5 absolute flex items-center gap-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
+                          <Maximize2 className="h-2.5 w-2.5 text-orange-400" />
+                          Ver
+                        </span>
+                      </button>
                       <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-orange-400">
                         {idx === 0 ? "Principal" : "Foto 2"}
                       </span>
@@ -1438,19 +1590,24 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              {/* BLOQUE: REGISTRAR FECHAS OCUPADAS */}
-              <div className={`rounded-2xl border p-4 sm:p-5 ${theme.subCard}`}>
-                <div className="mb-3 flex items-center gap-2 text-[10px] font-extrabold tracking-wider text-orange-500 uppercase">
-                  <Calendar className="h-3.5 w-3.5" />
-                  <span>REGISTRAR FECHAS OCUPADAS</span>
+              {/* FECHAS OCUPADAS — DISEÑO LIMPIO Y COMPACTO */}
+              <div className="space-y-3 border-t border-neutral-800/70 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider text-orange-500 uppercase">
+                    <Calendar className="h-3.5 w-3.5" />
+                    <span>FECHAS OCUPADAS</span>
+                  </span>
+                  <span className={`text-[11px] ${theme.muted}`}>
+                    Se aplican +2 días de buffer al finalizar
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
                   <div>
                     <label
-                      className={`mb-1.5 block text-[10px] font-bold tracking-wider uppercase ${theme.muted}`}
+                      className={`mb-1 block text-[10px] font-bold tracking-wider uppercase ${theme.muted}`}
                     >
-                      DESDE:
+                      DESDE
                     </label>
                     <input
                       type="date"
@@ -1462,9 +1619,9 @@ export default function AdminPage() {
 
                   <div>
                     <label
-                      className={`mb-1.5 block text-[10px] font-bold tracking-wider uppercase ${theme.muted}`}
+                      className={`mb-1 block text-[10px] font-bold tracking-wider uppercase ${theme.muted}`}
                     >
-                      HASTA:
+                      HASTA
                     </label>
                     <input
                       type="date"
@@ -1477,36 +1634,34 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={agregarReservaAlForm}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-orange-500/40 bg-orange-500/15 px-4 py-2.5 text-xs font-extrabold text-orange-400 transition hover:bg-orange-500 hover:text-black"
+                    className={`flex items-center justify-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition hover:border-orange-500 hover:text-orange-400 ${theme.btnSecondary}`}
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-3.5 w-3.5 text-orange-500" />
                     <span>Agregar Fecha</span>
                   </button>
                 </div>
 
                 {avisoReserva && (
-                  <p className="mt-2 text-xs text-amber-400">{avisoReserva}</p>
+                  <p className="text-xs text-amber-400">{avisoReserva}</p>
                 )}
 
                 {Array.isArray(form.reservas) && form.reservas.length > 0 && (
-                  <div className="mt-3 space-y-1.5">
+                  <div className="flex flex-wrap gap-2 pt-1">
                     {form.reservas.map((r, idx) => (
                       <div
                         key={idx}
-                        className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${theme.card}`}
+                        className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs ${theme.subCard}`}
                       >
-                        <div>
-                          <span className="font-semibold">
-                            {r.desde} → {r.hasta}
-                          </span>
-                          <span className="ml-2 text-emerald-400">
-                            (Libre: {r.habilDesde || sumarDiasISO(r.hasta, 2)})
-                          </span>
-                        </div>
+                        <span className="font-semibold">
+                          {r.desde} → {r.hasta}
+                        </span>
+                        <span className="text-[11px] text-emerald-400">
+                          Libre: {r.habilDesde || sumarDiasISO(r.hasta, 2)}
+                        </span>
                         <button
                           type="button"
                           onClick={() => quitarReserva(idx)}
-                          className="text-neutral-400 hover:text-red-400"
+                          className="ml-1 text-neutral-400 hover:text-red-400"
                           title="Quitar rango"
                         >
                           <X className="h-3.5 w-3.5" />
@@ -1518,7 +1673,7 @@ export default function AdminPage() {
               </div>
 
               {/* BOTÓN PRINCIPAL GUARDAR EN FLOTA */}
-              <div className="pt-1">
+              <div className="pt-2">
                 <button
                   type="submit"
                   disabled={guardando}
@@ -1643,19 +1798,48 @@ export default function AdminPage() {
                       className={`flex flex-col justify-between gap-4 rounded-2xl border p-4 transition hover:border-neutral-600 sm:flex-row sm:items-center ${theme.subCard}`}
                     >
                       <div className="flex items-center gap-4">
-                        <div
-                          className={`flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${theme.card}`}
+                        <button
+                          type="button"
+                          disabled={fotosVehiculo.length === 0}
+                          onClick={() =>
+                            setVisorFotos({
+                              titulo: `${v.marca} ${v.modelo}`.trim(),
+                              subtitulo: `${v.año || "S/A"} · ${
+                                v.categoría || "Vehículo"
+                              }`,
+                              fotos: fotosVehiculo,
+                              index: 0,
+                            })
+                          }
+                          className={`group relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border ${theme.card} ${
+                            fotosVehiculo.length > 0
+                              ? "cursor-pointer hover:border-orange-500"
+                              : "cursor-default"
+                          }`}
+                          title={
+                            fotosVehiculo.length > 0
+                              ? "Clic para ver fotos en grande"
+                              : "Sin fotos"
+                          }
                         >
                           {fotosVehiculo[0] ? (
-                            <img
-                              src={fotosVehiculo[0]}
-                              alt={`${v.marca} ${v.modelo}`}
-                              className="h-full w-full object-cover"
-                            />
+                            <>
+                              <img
+                                src={fotosVehiculo[0]}
+                                alt={`${v.marca} ${v.modelo}`}
+                                className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                              />
+                              <span className="right-1 bottom-1 absolute flex items-center gap-0.5 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-orange-400">
+                                <Maximize2 className="h-2.5 w-2.5" />
+                                {fotosVehiculo.length > 1
+                                  ? `${fotosVehiculo.length} fotos`
+                                  : "Ampliar"}
+                              </span>
+                            </>
                           ) : (
                             <Car className="h-7 w-7 text-neutral-500" />
                           )}
-                        </div>
+                        </button>
 
                         <div>
                           <div className="flex flex-wrap items-center gap-2">

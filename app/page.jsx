@@ -5,7 +5,6 @@ import Link from "next/link";
 import { getVehiculos } from "../src/services/vehiculos";
 import CarCard from "../src/components/CarCard";
 import {
-  MapPin,
   Calendar,
   Search,
   RotateCcw,
@@ -452,7 +451,7 @@ export default function HomePage() {
     <main
       className={`min-h-screen overflow-x-hidden transition-colors duration-200 selection:bg-orange-500 selection:text-black ${theme.page}`}
     >
-      {/* ENCABEZADO CON LOGO ORIGINAL Y MENÚ DESPLEGABLE (SIN BOTÓN ADMIN) */}
+      {/* ENCABEZADO CON LOGO ORIGINAL Y MENÚ DESPLEGABLE */}
       <header className={`border-b ${theme.header}`}>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <Link href="/" className="flex items-center gap-3">
@@ -522,24 +521,6 @@ export default function HomePage() {
                 >
                   <Calculator className="h-4 w-4 shrink-0 text-orange-500" />
                   <span>Calculadora</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => irASeccion("paso-entrega")}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition hover:bg-orange-500/15 hover:text-orange-500"
-                >
-                  <MapPin className="h-4 w-4 shrink-0 text-orange-500" />
-                  <span>Lugar de Entrega</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => irASeccion("vehiculos-disponibles")}
-                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition hover:bg-orange-500/15 hover:text-orange-500"
-                >
-                  <Car className="h-4 w-4 shrink-0 text-orange-500" />
-                  <span>Vehículos Disponibles</span>
                 </button>
               </div>
             )}

@@ -6,6 +6,8 @@ import {
   addVehiculo,
   updateVehiculo,
   deleteVehiculo,
+  getSolicitudesAlquiler,
+  eliminarSolicitudAlquiler,
 } from "../../src/services/vehiculos";
 import { STORAGE_RESERVAS_PENDIENTES_KEY } from "../../src/components/CarCard";
 import {
@@ -33,6 +35,8 @@ import {
   Maximize2,
   ChevronDown,
   ChevronUp,
+  CheckCircle2,
+  MapPin,
 } from "lucide-react";
 
 const CATEGORIAS = ["Sedán", "SUV", "Camioneta", "Compacto", "Lujo"];
@@ -240,6 +244,7 @@ export default function AdminPage() {
   const [calcNuevoNumero, setCalcNuevoNumero] = useState(true);
 
   const [vehiculos, setVehiculos] = useState([]);
+  const [solicitudes, setSolicitudes] = useState([]);
   const [reservasPendientes, setReservasPendientes] = useState([]);
   const [gananciasPorVehiculo, setGananciasPorVehiculo] = useState({});
   const [historialGanancias, setHistorialGanancias] = useState([]);
@@ -399,22 +404,30 @@ export default function AdminPage() {
     }
   };
 
-  const cargarVehiculos = async () => {
+  const cargarDatosFirebase = async () => {
     try {
       setLoading(true);
-      const data = await getVehiculos();
-      setVehiculos(Array.isArray(data) ? data : []);
+      const [dataVehiculos, dataSolicitudes] = await Promise.all([
+        getVehiculos(),
+        getSolicitudesAlquiler(),
+      ]);
+      setVehiculos(Array.isArray(dataVehiculos) ? dataVehiculos : []);
+      setSolicitudes(Array.isArray(dataSolicitudes) ? dataSolicitudes : []);
     } catch (error) {
-      console.error("Error al cargar vehículos:", error);
+      console.error("Error al cargar datos de Firebase:", error);
     } finally {
       setLoading(false);
     }
   };
 
+  const cargarVehiculos = async () => {
+    await cargarDatosFirebase();
+  };
+
   useEffect(() => {
     if (!autenticado) return;
     cargarLocalStorage();
-    cargarVehiculos();
+    cargarDatosFirebase();
   }, [autenticado]);
 
   const resetForm = () => {
@@ -565,27 +578,30 @@ export default function AdminPage() {
     }
   };
 
-  const confirmarReservaPendiente = async (reserva) => {
+  const confirmarSolicitudAlquiler = async (solicitud) => {
     const objetivo = vehiculos.find(
       (v) =>
-        v.id === reserva.vehiculoId ||
+        v.id === solicitud.vehiculoId ||
         `${v.marca || ""} ${v.modelo || ""}`.trim().toLowerCase() ===
-          `${reserva.marca || ""} ${reserva.modelo || ""}`.trim().toLowerCase()
+          `${solicitud.marca || ""} ${solicitud.modelo || ""}`
+            .trim()
+            .toLowerCase()
     );
 
     if (!objetivo) {
-      alert("No se encontró el vehículo asociado a esta reserva.");
+      alert("No se encontró el vehículo asociado a esta solicitud.");
       return;
     }
 
     try {
-      setConfirmandoId(reserva.id);
+      setConfirmandoId(solicitud.id);
       const reservasActualizadas = [
         ...(Array.isArray(objetivo.reservas) ? objetivo.reservas : []),
         {
-          desde: reserva.desde,
-          hasta: reserva.hasta,
-          habilDesde: sumarDiasISO(reserva.hasta, 2),
+          desde: solicitud.desde,
+          hasta: solicitud.hasta,
+          habilDesde:
+            solicitud.habilDesde || sumarDiasISO(solicitud.hasta, 2),
         },
       ];
 
@@ -594,7 +610,9 @@ export default function AdminPage() {
         estado: "Rentado",
       });
 
-      const monto = Number(reserva.monto) || 0;
+      const monto =
+        Number(solicitud.monto) ||
+        (Number(solicitud.dias) || 0) * (Number(objetivo.precioDiario) || 0);
       const prevGanancia = Number(gananciasPorVehiculo[objetivo.id]) || 0;
       const nuevasGanancias = {
         ...gananciasPorVehiculo,
@@ -607,7 +625,7 @@ export default function AdminPage() {
       );
 
       const mesIngreso = (
-        reserva.desde || new Date().toISOString().slice(0, 10)
+        solicitud.desde || new Date().toISOString().slice(0, 10)
       ).slice(0, 7);
       const nuevoRegistro = {
         id: Date.now().toString(),
@@ -615,8 +633,8 @@ export default function AdminPage() {
         vehiculoNombre: `${objetivo.marca} ${objetivo.modelo}`.trim(),
         mes: mesIngreso,
         monto,
-        desde: reserva.desde,
-        hasta: reserva.hasta,
+        desde: solicitud.desde,
+        hasta: solicitud.hasta,
       };
       const nuevoHistorial = [nuevoRegistro, ...historialGanancias];
       setHistorialGanancias(nuevoHistorial);
@@ -625,22 +643,30 @@ export default function AdminPage() {
         JSON.stringify(nuevoHistorial)
       );
 
-      const restantes = reservasPendientes.filter((r) => r.id !== reserva.id);
-      setReservasPendientes(restantes);
-      localStorage.setItem(
-        STORAGE_RESERVAS_PENDIENTES_KEY,
-        JSON.stringify(restantes)
-      );
-
-      await cargarVehiculos();
+      await eliminarSolicitudAlquiler(solicitud.id);
+      await cargarDatosFirebase();
     } catch (error) {
-      console.error("Error al confirmar reserva:", error);
+      console.error("Error al confirmar solicitud:", error);
     } finally {
       setConfirmandoId(null);
     }
   };
 
-  const descartarReservaPendiente = (id) => {
+  const descartarSolicitudAlquiler = async (id) => {
+    try {
+      await eliminarSolicitudAlquiler(id);
+      setSolicitudes((prev) => prev.filter((s) => s.id !== id));
+    } catch (error) {
+      console.error("Error al descartar solicitud:", error);
+    }
+  };
+
+  const confirmarReservaPendiente = async (reserva) => {
+    await confirmarSolicitudAlquiler(reserva);
+  };
+
+  const descartarReservaPendiente = async (id) => {
+    await descartarSolicitudAlquiler(id);
     const restantes = reservasPendientes.filter((r) => r.id !== id);
     setReservasPendientes(restantes);
     try {
@@ -913,7 +939,6 @@ export default function AdminPage() {
               </button>
             )}
 
-            {/* BOTÓN MENÚ DESPLEGABLE (NUNCA SE RECORTA EN MÓVIL) */}
             <div ref={menuRef} className="relative">
               <button
                 type="button"
@@ -1000,39 +1025,42 @@ export default function AdminPage() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-[#0c0c0c] text-white shadow-2xl"
+            className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-neutral-800 bg-[#0a0a0a] text-white shadow-2xl"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3">
+            <div className="flex items-center justify-between border-b border-neutral-800 px-4 py-3 sm:px-6">
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-black tracking-wide uppercase sm:text-base">
-                  {visorFotos.titulo}
-                </h3>
+                <p className="truncate text-xs font-black tracking-wider text-orange-400 uppercase sm:text-sm">
+                  {visorFotos.titulo || "Vista previa de foto"}
+                </p>
                 {visorFotos.subtitulo && (
                   <p className="truncate text-[11px] text-neutral-400">
                     {visorFotos.subtitulo}
                   </p>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-2.5">
-                <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-400">
-                  {visorFotos.index + 1} / {visorFotos.fotos.length}
-                </span>
+
+              <div className="flex items-center gap-2">
+                {visorFotos.fotos.length > 1 && (
+                  <span className="rounded-lg border border-neutral-800 bg-[#141414] px-2.5 py-1 text-xs font-bold text-neutral-300">
+                    {visorFotos.index + 1} / {visorFotos.fotos.length}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() => setVisorFotos(null)}
-                  className="rounded-lg border border-neutral-800 bg-[#161616] p-2 text-neutral-300 transition hover:border-orange-500 hover:text-white"
-                  aria-label="Cerrar pantalla grande"
+                  className="rounded-xl border border-neutral-800 bg-[#141414] p-2 text-neutral-300 transition hover:border-orange-500 hover:text-orange-400"
+                  aria-label="Cerrar visor"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            <div className="relative flex min-h-[55vh] flex-1 items-center justify-center bg-black sm:min-h-[68vh]">
+            <div className="relative flex min-h-[320px] flex-1 items-center justify-center bg-[#050505] p-3 sm:p-6">
               <img
-                src={visorFotos.fotos[visorFotos.index]}
-                alt={`${visorFotos.titulo} — foto ${visorFotos.index + 1}`}
-                className="max-h-[75vh] w-full object-contain"
+                src={visorFotos.fotos[visorFotos.index % visorFotos.fotos.length]}
+                alt={visorFotos.titulo || "Foto del vehículo"}
+                className="max-h-[75vh] w-auto max-w-full rounded-2xl object-contain"
               />
 
               {visorFotos.fotos.length > 1 && (
@@ -1047,7 +1075,7 @@ export default function AdminPage() {
                           prev.fotos.length,
                       }))
                     }
-                    className="absolute left-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-neutral-700 bg-black/80 text-white transition hover:border-orange-500 hover:text-orange-400 sm:left-4"
+                    className="absolute top-1/2 left-3 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/75 text-white transition hover:border-orange-500 hover:text-orange-400"
                     aria-label="Foto anterior"
                   >
                     <ChevronLeft className="h-5 w-5" />
@@ -1060,7 +1088,7 @@ export default function AdminPage() {
                         index: (prev.index + 1) % prev.fotos.length,
                       }))
                     }
-                    className="absolute right-2.5 flex h-10 w-10 items-center justify-center rounded-full border border-neutral-700 bg-black/80 text-white transition hover:border-orange-500 hover:text-orange-400 sm:right-4"
+                    className="absolute top-1/2 right-3 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/75 text-white transition hover:border-orange-500 hover:text-orange-400"
                     aria-label="Foto siguiente"
                   >
                     <ChevronRight className="h-5 w-5" />
@@ -1068,31 +1096,6 @@ export default function AdminPage() {
                 </>
               )}
             </div>
-
-            {visorFotos.fotos.length > 1 && (
-              <div className="flex items-center justify-center gap-2.5 border-t border-neutral-800 bg-[#090909] p-3">
-                {visorFotos.fotos.map((src, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() =>
-                      setVisorFotos((prev) => ({ ...prev, index: i }))
-                    }
-                    className={`h-14 w-20 overflow-hidden rounded-lg border transition ${
-                      visorFotos.index === i
-                        ? "border-orange-500 ring-2 ring-orange-500/30"
-                        : "border-neutral-800 opacity-60 hover:opacity-100"
-                    }`}
-                  >
-                    <img
-                      src={src}
-                      alt={`Miniatura ${i + 1}`}
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       )}
@@ -1178,949 +1181,792 @@ export default function AdminPage() {
         </div>
       )}
 
-      {vistaActiva === "ganancias" ? (
-        <section className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <div
-            className={`flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5 ${theme.card}`}
-          >
-            <div>
-              <h2 className="flex items-center gap-2 text-sm font-black tracking-wider uppercase sm:text-base">
-                <BarChart3 className="h-5 w-5 text-orange-500" />
-                <span>Ganancias del Mes y Rendimiento</span>
-              </h2>
-              <p className={`mt-1 text-xs ${theme.muted}`}>
-                Consulta cuánto ha generado cada vehículo en el mes seleccionado
-                y su aporte al total general.
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="mes-ganancias"
-                className={`text-xs font-bold uppercase ${theme.label}`}
-              >
-                Mes:
-              </label>
-              <input
-                id="mes-ganancias"
-                type="month"
-                value={mesSeleccionado}
-                onChange={(e) => setMesSeleccionado(e.target.value)}
-                className={`rounded-xl border px-3 py-2 text-xs font-bold outline-none focus:border-orange-500 ${theme.dateInput}`}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className={`rounded-2xl border p-5 ${theme.card}`}>
-              <div className="flex items-center justify-between text-xs font-bold uppercase">
-                <span className={theme.muted}>Total del Mes</span>
-                <DollarSign className="h-4 w-4 text-orange-500" />
-              </div>
-              <p className="mt-2 text-2xl font-black text-orange-500">
-                ${resumenMensual.totalMes} USD
-              </p>
-              <p className={`mt-1 text-[11px] ${theme.muted}`}>
-                {resumenMensual.cantidadRentas} renta(s) confirmada(s)
-              </p>
-            </div>
-
-            <div className={`rounded-2xl border p-5 ${theme.card}`}>
-              <div className="flex items-center justify-between text-xs font-bold uppercase">
-                <span className={theme.muted}>Ganancia General</span>
-                <TrendingUp className="h-4 w-4 text-emerald-500" />
-              </div>
-              <p className="mt-2 text-2xl font-black text-emerald-500">
-                ${margenTotalFlota} USD
-              </p>
-              <p className={`mt-1 text-[11px] ${theme.muted}`}>
-                Acumulado histórico de la flota
-              </p>
-            </div>
-
-            <div className={`rounded-2xl border p-5 ${theme.card}`}>
-              <div className="flex items-center justify-between text-xs font-bold uppercase">
-                <span className={theme.muted}>Promedio por Renta</span>
-                <BarChart3 className="h-4 w-4 text-sky-400" />
-              </div>
-              <p className="mt-2 text-2xl font-black">
-                ${resumenMensual.promedioRenta} USD
-              </p>
-              <p className={`mt-1 text-[11px] ${theme.muted}`}>
-                En {mesSeleccionado || "mes actual"}
-              </p>
-            </div>
-
-            <div className={`rounded-2xl border p-5 ${theme.card}`}>
-              <div className="flex items-center justify-between text-xs font-bold uppercase">
-                <span className={theme.muted}>Vehículo Líder</span>
-                <Award className="h-4 w-4 text-amber-400" />
-              </div>
-              <p className="mt-2 truncate text-base font-black">
-                {resumenMensual.vehiculoLider
-                  ? resumenMensual.vehiculoLider.nombre
-                  : "Sin rentas aún"}
-              </p>
-              <p className="mt-1 text-[11px] font-bold text-orange-500">
-                {resumenMensual.vehiculoLider
-                  ? `$${resumenMensual.vehiculoLider.generadoMes} USD en el mes`
-                  : "Confirma reservas para ver líderes"}
-              </p>
-            </div>
-          </div>
-
-          <div className={`rounded-2xl border p-5 sm:p-6 ${theme.card}`}>
-            <h3 className="mb-4 text-xs font-black tracking-wider uppercase">
-              Desglose por Vehículo ({mesSeleccionado || "Mes actual"})
-            </h3>
-
-            {resumenMensual.porVehiculo.length === 0 ? (
-              <p className={`text-xs ${theme.muted}`}>
-                No hay vehículos registrados todavía.
-              </p>
-            ) : (
-              <div className="space-y-4">
-                {resumenMensual.porVehiculo.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`rounded-xl border p-4 ${theme.subCard}`}
-                  >
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-sm font-black">
-                          {item.nombre}{" "}
-                          <span className={`text-xs font-normal ${theme.muted}`}>
-                            ({item.año || "S/A"} · {item.categoria})
-                          </span>
-                        </p>
-                        <p className={`text-[11px] ${theme.muted}`}>
-                          Histórico acumulado: ${item.generadoHistorico} USD
-                        </p>
-                      </div>
-
-                      <div className="text-right">
-                        <p className="text-sm font-black text-orange-500">
-                          ${item.generadoMes} USD
-                        </p>
-                        <p className={`text-[11px] font-bold ${theme.muted}`}>
-                          {item.porcentajeMes}% del mes
-                        </p>
-                      </div>
-                    </div>
-
-                    <div
-                      className={`h-2 w-full overflow-hidden rounded-full ${theme.track}`}
-                    >
-                      <div
-                        className="h-full rounded-full bg-orange-500 transition-all duration-300"
-                        style={{
-                          width: `${Math.min(100, item.porcentajeMes)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </section>
-      ) : (
-        <section className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
-          {/* TARJETA SUPERIOR: AGREGAR / EDITAR VEHÍCULO */}
-          <div className={`rounded-3xl border p-5 sm:p-7 ${theme.card}`}>
-            <div className="mb-5 flex items-center justify-between gap-2 border-b border-neutral-800/80 pb-4 sm:mb-6">
-              <h2 className="flex items-center gap-2 text-xs font-black tracking-wider text-orange-500 uppercase">
-                {editandoId ? (
-                  <>
-                    <Edit className="h-4 w-4 shrink-0" />
-                    <span>EDITAR VEHÍCULO</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-4 w-4 shrink-0" />
-                    <span>AGREGAR NUEVO VEHÍCULO</span>
-                  </>
-                )}
-              </h2>
-              {editandoId && (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="flex shrink-0 items-center gap-1 text-xs font-semibold text-neutral-400 hover:text-white"
-                >
-                  <X className="h-3.5 w-3.5" /> Cancelar
-                </button>
-              )}
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
-              {/* FILA 1: MARCA, MODELO, AÑO */}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <div>
-                  <label
-                    className={`mb-1.5 block text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                  >
-                    MARCA
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ej: Toyota"
-                    value={form.marca}
-                    onChange={(e) =>
-                      setForm({ ...form, marca: e.target.value })
-                    }
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                  />
-                </div>
-                <div>
-                  <label
-                    className={`mb-1.5 block text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                  >
-                    MODELO
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ej: Corolla"
-                    value={form.modelo}
-                    onChange={(e) =>
-                      setForm({ ...form, modelo: e.target.value })
-                    }
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                  />
-                </div>
-                <div>
-                  <label
-                    className={`mb-1.5 block text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                  >
-                    AÑO
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    placeholder="Ej: 2023"
-                    value={form.año}
-                    onChange={(e) =>
-                      setForm({ ...form, año: e.target.value })
-                    }
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                  />
-                </div>
-              </div>
-
-              {/* FILA 2: CATEGORÍA, PRECIO DIARIO, ESTADO, FOTOS */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div>
-                  <label
-                    className={`mb-1.5 block text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                  >
-                    CATEGORÍA
-                  </label>
-                  <select
-                    value={form.categoría}
-                    onChange={(e) =>
-                      setForm({ ...form, categoría: e.target.value })
-                    }
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                  >
-                    {CATEGORIAS.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    className={`mb-1.5 block text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                  >
-                    PRECIO DIARIO ($ USD)
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    min="1"
-                    value={form.precioDiario}
-                    onChange={(e) =>
-                      setForm({ ...form, precioDiario: e.target.value })
-                    }
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    className={`mb-1.5 block text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                  >
-                    ESTADO
-                  </label>
-                  <select
-                    value={form.estado}
-                    onChange={(e) =>
-                      setForm({ ...form, estado: e.target.value })
-                    }
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                  >
-                    {ESTADOS.map((est) => (
-                      <option key={est} value={est}>
-                        {est}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <label
-                      className={`text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                    >
-                      FOTOS (MÁX. 2)
-                    </label>
-                    <span className={`text-[10px] ${theme.muted}`}>
-                      ~{pesoActualKb} KB
-                    </span>
-                  </div>
-
-                  <label
-                    className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed px-3 py-2.5 text-xs font-bold transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
-                  >
-                    <Upload className="h-3.5 w-3.5 text-orange-500" />
-                    <span>
-                      {fotosForm.length >= 2
-                        ? "Límite (2/2)"
-                        : `Subir (${fotosForm.length}/2)`}
-                    </span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      disabled={fotosForm.length >= 2}
-                      onChange={handleFotosUpload}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {avisoPeso && (
-                <p className="text-xs font-medium text-amber-400">
-                  {avisoPeso}
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+        {vistaActiva === "ganancias" ? (
+          <section className="space-y-6">
+            <div
+              className={`flex flex-wrap items-center justify-between gap-4 rounded-3xl border p-5 sm:p-6 ${theme.card}`}
+            >
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wider text-orange-500 uppercase">
+                  <BarChart3 className="h-3.5 w-3.5" /> Reporte Mensual
+                </span>
+                <h2 className="mt-1 text-lg font-black tracking-wide uppercase sm:text-xl">
+                  Ganancias del Mes
+                </h2>
+                <p className={`text-xs ${theme.muted}`}>
+                  Ingresos confirmados por reservas y rendimiento por vehículo.
                 </p>
-              )}
+              </div>
 
-              {fotosForm.length > 0 && (
-                <div className="grid grid-cols-2 gap-3 sm:max-w-sm">
-                  {fotosForm.map((fotoSrc, idx) => (
+              <div className="flex items-center gap-2.5">
+                <label
+                  htmlFor="mes-ganancias"
+                  className={`text-xs font-bold uppercase ${theme.label}`}
+                >
+                  Mes:
+                </label>
+                <input
+                  id="mes-ganancias"
+                  type="month"
+                  value={mesSeleccionado}
+                  onChange={(e) => setMesSeleccionado(e.target.value)}
+                  className={`rounded-xl border px-3 py-2 text-xs font-bold outline-none focus:border-orange-500 ${theme.dateInput}`}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className={`rounded-2xl border p-5 ${theme.card}`}>
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`text-[11px] font-bold uppercase ${theme.muted}`}
+                  >
+                    Total Generado ({mesSeleccionado || "Mes"})
+                  </span>
+                  <DollarSign className="h-4 w-4 text-orange-500" />
+                </div>
+                <p className="mt-2 text-2xl font-black text-orange-500">
+                  ${resumenMensual.totalMes} USD
+                </p>
+                <p className={`mt-1 text-[11px] ${theme.muted}`}>
+                  {resumenMensual.cantidadRentas} renta(s) confirmada(s)
+                </p>
+              </div>
+
+              <div className={`rounded-2xl border p-5 ${theme.card}`}>
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`text-[11px] font-bold uppercase ${theme.muted}`}
+                  >
+                    Promedio por Renta
+                  </span>
+                  <TrendingUp className="h-4 w-4 text-emerald-500" />
+                </div>
+                <p className="mt-2 text-2xl font-black">
+                  ${resumenMensual.promedioRenta} USD
+                </p>
+                <p className={`mt-1 text-[11px] ${theme.muted}`}>
+                  Margen total flota: ${margenTotalFlota} USD
+                </p>
+              </div>
+
+              <div className={`rounded-2xl border p-5 ${theme.card}`}>
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`text-[11px] font-bold uppercase ${theme.muted}`}
+                  >
+                    Vehículo Líder del Mes
+                  </span>
+                  <Award className="h-4 w-4 text-amber-400" />
+                </div>
+                <p className="mt-2 truncate text-lg font-black">
+                  {resumenMensual.vehiculoLider
+                    ? resumenMensual.vehiculoLider.nombre
+                    : "Sin rentas aún"}
+                </p>
+                <p className={`mt-1 text-[11px] ${theme.muted}`}>
+                  {resumenMensual.vehiculoLider
+                    ? `$${resumenMensual.vehiculoLider.generadoMes} USD en el mes`
+                    : "Confirma una solicitud para ver métricas"}
+                </p>
+              </div>
+            </div>
+
+            <div className={`rounded-3xl border p-5 sm:p-6 ${theme.card}`}>
+              <h3 className="mb-4 text-sm font-black tracking-wider uppercase">
+                Rendimiento por Vehículo
+              </h3>
+
+              {resumenMensual.porVehiculo.length === 0 ? (
+                <p className={`text-xs ${theme.muted}`}>
+                  No hay vehículos registrados todavía.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {resumenMensual.porVehiculo.map((item) => (
                     <div
-                      key={idx}
-                      className={`group relative overflow-hidden rounded-xl border ${theme.subCard}`}
+                      key={item.id}
+                      className={`rounded-2xl border p-4 ${theme.subCard}`}
                     >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setVisorFotos({
-                            titulo:
-                              `${form.marca} ${form.modelo}`.trim() ||
-                              "Vista previa del vehículo",
-                            subtitulo: form.año ? `Año ${form.año}` : "",
-                            fotos: fotosForm,
-                            index: idx,
-                          })
-                        }
-                        className="block h-24 w-full text-left"
-                        title="Ver en pantalla grande"
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-black">
+                            {item.nombre}{" "}
+                            {item.año ? (
+                              <span className={`font-semibold ${theme.muted}`}>
+                                ({item.año})
+                              </span>
+                            ) : null}
+                          </p>
+                          <p className={`text-[11px] ${theme.muted}`}>
+                            {item.categoria} · Histórico acumulado: $
+                            {item.generadoHistorico} USD
+                          </p>
+                        </div>
+
+                        <div className="text-right">
+                          <p className="text-sm font-black text-orange-500">
+                            ${item.generadoMes} USD
+                          </p>
+                          <p className={`text-[11px] font-bold ${theme.muted}`}>
+                            {item.porcentajeMes}% del mes
+                          </p>
+                        </div>
+                      </div>
+
+                      <div
+                        className={`mt-2.5 h-2 w-full overflow-hidden rounded-full ${theme.track}`}
                       >
-                        <img
-                          src={fotoSrc}
-                          alt={`Vista previa ${idx + 1}`}
-                          className="h-24 w-full object-cover transition duration-200 group-hover:scale-105"
+                        <div
+                          className="h-full rounded-full bg-orange-500 transition-all duration-300"
+                          style={{
+                            width: `${Math.min(100, Math.max(0, item.porcentajeMes))}%`,
+                          }}
                         />
-                        <span className="right-1.5 bottom-1.5 absolute flex items-center gap-1 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-200">
-                          <Maximize2 className="h-2.5 w-2.5 text-orange-400" />
-                          Pantalla grande
-                        </span>
-                      </button>
-                      <span className="absolute top-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-bold text-orange-400">
-                        {idx === 0 ? "Principal" : "Foto 2"}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => quitarFoto(idx)}
-                        className="absolute top-1.5 right-1.5 rounded-full bg-black/75 p-1 text-white hover:bg-red-500"
-                        title="Quitar foto"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
-
-              {/* FILA 3: TRANSMISIÓN, COMBUSTIBLE, PASAJEROS */}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            </div>
+          </section>
+        ) : (
+          <div className="space-y-8">
+            {/* SOLICITUDES DE ALQUILER Y AGENDA (FIRESTORE: solicitudes_alquiler) */}
+            <section className={`rounded-3xl border p-5 sm:p-6 ${theme.card}`}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <label
-                    className={`mb-1.5 block text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                  >
-                    TRANSMISIÓN
-                  </label>
-                  <select
-                    value={form.transmisión}
-                    onChange={(e) =>
-                      setForm({ ...form, transmisión: e.target.value })
-                    }
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                  >
-                    {TRANSMISIONES.map((tr) => (
-                      <option key={tr} value={tr}>
-                        {tr}
-                      </option>
-                    ))}
-                  </select>
+                  <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-widest text-orange-500 uppercase">
+                    <Calendar className="h-3.5 w-3.5" /> Bandeja en tiempo real
+                  </span>
+                  <h2 className="mt-0.5 text-base font-black tracking-wider uppercase sm:text-lg">
+                    Solicitudes de Alquiler y Agenda ({solicitudes.length})
+                  </h2>
                 </div>
 
-                <div>
-                  <label
-                    className={`mb-1.5 block text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                  >
-                    COMBUSTIBLE
-                  </label>
-                  <select
-                    value={form.combustible}
-                    onChange={(e) =>
-                      setForm({ ...form, combustible: e.target.value })
-                    }
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                  >
-                    {COMBUSTIBLES.map((cb) => (
-                      <option key={cb} value={cb}>
-                        {cb}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    className={`mb-1.5 block text-[10px] font-extrabold tracking-wider uppercase ${theme.label}`}
-                  >
-                    PASAJEROS
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="15"
-                    value={form.pasajeros}
-                    onChange={(e) =>
-                      setForm({ ...form, pasajeros: e.target.value })
-                    }
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
-                  />
-                </div>
+                <button
+                  type="button"
+                  onClick={cargarDatosFirebase}
+                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition ${theme.btnSecondary}`}
+                >
+                  <RefreshCw className="h-3.5 w-3.5 text-orange-500" />
+                  <span>Actualizar</span>
+                </button>
               </div>
 
-              {/* FECHAS OCUPADAS — SENCILLO */}
-              <div className="space-y-3 border-t border-neutral-800/70 pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider text-orange-500 uppercase">
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>FECHAS OCUPADAS</span>
-                  </span>
-                  <span className={`text-[11px] ${theme.muted}`}>
-                    +2 días de buffer al terminar cada renta
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                  <div>
-                    <label
-                      className={`mb-1 block text-[10px] font-bold tracking-wider uppercase ${theme.muted}`}
+              {solicitudes.length === 0 ? (
+                <p className={`text-xs ${theme.muted}`}>
+                  No hay solicitudes pendientes en Firestore por el momento.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {solicitudes.map((sol) => (
+                    <div
+                      key={sol.id}
+                      className={`flex flex-col justify-between gap-4 rounded-2xl border p-4 ${theme.subCard}`}
                     >
-                      DESDE
-                    </label>
-                    <input
-                      type="date"
-                      value={reservaDesde}
-                      onChange={(e) => setReservaDesde(e.target.value)}
-                      className={`w-full rounded-xl border px-3 py-2 text-xs outline-none focus:border-orange-500 ${theme.dateInput}`}
-                    />
-                  </div>
+                      <div className="space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-black uppercase">
+                              {sol.marca} {sol.modelo}{" "}
+                              {sol.año ? (
+                                <span className={`font-semibold ${theme.muted}`}>
+                                  {sol.año}
+                                </span>
+                              ) : null}
+                            </p>
+                            <p className="text-xs font-bold text-orange-400">
+                              {sol.desde} → {sol.hasta}
+                              {sol.dias ? ` (${sol.dias} días)` : ""}
+                            </p>
+                          </div>
 
-                  <div>
-                    <label
-                      className={`mb-1 block text-[10px] font-bold tracking-wider uppercase ${theme.muted}`}
-                    >
-                      HASTA
-                    </label>
-                    <input
-                      type="date"
-                      value={reservaHasta}
-                      onChange={(e) => setReservaHasta(e.target.value)}
-                      className={`w-full rounded-xl border px-3 py-2 text-xs outline-none focus:border-orange-500 ${theme.dateInput}`}
-                    />
-                  </div>
+                          <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-xs font-black text-orange-400">
+                            ${Number(sol.monto) || 0} USD
+                          </span>
+                        </div>
 
-                  <button
-                    type="button"
-                    onClick={agregarReservaAlForm}
-                    className={`flex items-center justify-center gap-1.5 rounded-xl border px-4 py-2 text-xs font-bold transition hover:border-orange-500 hover:text-orange-400 ${theme.btnSecondary}`}
-                  >
-                    <Plus className="h-3.5 w-3.5 text-orange-500" />
-                    <span>Agregar Fecha</span>
-                  </button>
-                </div>
+                        {sol.lugarEntrega && (
+                          <p
+                            className={`flex items-center gap-1 text-xs ${theme.muted}`}
+                          >
+                            <MapPin className="h-3.5 w-3.5 shrink-0 text-orange-500" />
+                            <span>Entrega: {sol.lugarEntrega}</span>
+                          </p>
+                        )}
+                      </div>
 
-                {avisoReserva && (
-                  <p className="text-xs text-amber-400">{avisoReserva}</p>
-                )}
-
-                {Array.isArray(form.reservas) && form.reservas.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {form.reservas.map((r, idx) => (
-                      <div
-                        key={idx}
-                        className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs ${theme.subCard}`}
-                      >
-                        <span className="font-semibold">
-                          {r.desde} → {r.hasta}
-                        </span>
-                        <span className="text-[11px] text-emerald-400">
-                          Libre: {r.habilDesde || sumarDiasISO(r.hasta, 2)}
-                        </span>
+                      <div className="flex items-center gap-2 pt-1">
                         <button
                           type="button"
-                          onClick={() => quitarReserva(idx)}
-                          className="ml-1 text-neutral-400 hover:text-red-400"
-                          title="Quitar rango"
+                          disabled={confirmandoId === sol.id}
+                          onClick={() => confirmarSolicitudAlquiler(sol)}
+                          className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-black text-black uppercase transition hover:bg-emerald-400 disabled:opacity-60"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>
+                            {confirmandoId === sol.id
+                              ? "Confirmando..."
+                              : "Confirmar Renta"}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => descartarSolicitudAlquiler(sol.id)}
+                          className="flex items-center justify-center gap-1 rounded-xl border border-red-900/60 bg-red-950/30 px-3 py-2 text-xs font-bold text-red-400 transition hover:bg-red-600 hover:text-white"
                         >
                           <X className="h-3.5 w-3.5" />
+                          <span>Descartar</span>
                         </button>
                       </div>
-                    ))}
-                  </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* FORMULARIO AGREGAR / EDITAR VEHÍCULO */}
+            <section className={`rounded-3xl border p-5 sm:p-6 ${theme.card}`}>
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Plus className="h-5 w-5 text-orange-500" />
+                  <h2 className="text-base font-black tracking-wider uppercase sm:text-lg">
+                    {editandoId
+                      ? "Editar Vehículo"
+                      : "Agregar Nuevo Vehículo"}
+                  </h2>
+                </div>
+
+                {editandoId && (
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className={`flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold ${theme.btnSecondary}`}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>Cancelar edición</span>
+                  </button>
                 )}
               </div>
 
-              {/* BOTÓN PRINCIPAL GUARDAR EN FLOTA */}
-              <div className="pt-2">
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div>
+                    <label
+                      className={`mb-1 block text-xs font-bold uppercase ${theme.label}`}
+                    >
+                      Marca
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ej: Toyota"
+                      value={form.marca}
+                      onChange={(e) =>
+                        setForm({ ...form, marca: e.target.value })
+                      }
+                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      className={`mb-1 block text-xs font-bold uppercase ${theme.label}`}
+                    >
+                      Modelo
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ej: Corolla"
+                      value={form.modelo}
+                      onChange={(e) =>
+                        setForm({ ...form, modelo: e.target.value })
+                      }
+                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      className={`mb-1 block text-xs font-bold uppercase ${theme.label}`}
+                    >
+                      Año
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ej: 2023"
+                      value={form.año}
+                      onChange={(e) =>
+                        setForm({ ...form, año: e.target.value })
+                      }
+                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  <div>
+                    <label
+                      className={`mb-1 block text-xs font-bold uppercase ${theme.label}`}
+                    >
+                      Categoría
+                    </label>
+                    <select
+                      value={form.categoría}
+                      onChange={(e) =>
+                        setForm({ ...form, categoría: e.target.value })
+                      }
+                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                    >
+                      {CATEGORIAS.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      className={`mb-1 block text-xs font-bold uppercase ${theme.label}`}
+                    >
+                      Transmisión
+                    </label>
+                    <select
+                      value={form.transmisión}
+                      onChange={(e) =>
+                        setForm({ ...form, transmisión: e.target.value })
+                      }
+                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                    >
+                      {TRANSMISIONES.map((tr) => (
+                        <option key={tr} value={tr}>
+                          {tr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      className={`mb-1 block text-xs font-bold uppercase ${theme.label}`}
+                    >
+                      Combustible
+                    </label>
+                    <select
+                      value={form.combustible}
+                      onChange={(e) =>
+                        setForm({ ...form, combustible: e.target.value })
+                      }
+                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                    >
+                      {COMBUSTIBLES.map((comb) => (
+                        <option key={comb} value={comb}>
+                          {comb}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      className={`mb-1 block text-xs font-bold uppercase ${theme.label}`}
+                    >
+                      Pasajeros
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="15"
+                      value={form.pasajeros}
+                      onChange={(e) =>
+                        setForm({ ...form, pasajeros: e.target.value })
+                      }
+                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      className={`mb-1 block text-xs font-bold uppercase ${theme.label}`}
+                    >
+                      Precio Diario (USD)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      required
+                      value={form.precioDiario}
+                      onChange={(e) =>
+                        setForm({ ...form, precioDiario: e.target.value })
+                      }
+                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      className={`mb-1 block text-xs font-bold uppercase ${theme.label}`}
+                    >
+                      Estado
+                    </label>
+                    <select
+                      value={form.estado}
+                      onChange={(e) =>
+                        setForm({ ...form, estado: e.target.value })
+                      }
+                      className={`w-full rounded-xl border p-2.5 text-xs outline-none focus:border-orange-500 ${theme.input}`}
+                    >
+                      {ESTADOS.map((est) => (
+                        <option key={est} value={est}>
+                          {est}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* FOTOS DEL VEHÍCULO (MÁXIMO 2) */}
+                <div className={`rounded-2xl border p-4 ${theme.subCard}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-black uppercase">
+                        Fotos del Vehículo ({fotosForm.length}/2)
+                      </p>
+                      <p className={`text-[11px] ${theme.muted}`}>
+                        Peso estimado: ~{pesoActualKb} KB / {MAX_DOCS_KB} KB
+                      </p>
+                    </div>
+
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-orange-500/15 px-3 py-2 text-xs font-bold text-orange-400 transition hover:bg-orange-500 hover:text-black">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>Subir foto</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleFotosUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  {avisoPeso && (
+                    <p className="mt-2 text-xs font-semibold text-amber-400">
+                      {avisoPeso}
+                    </p>
+                  )}
+
+                  {fotosForm.length > 0 && (
+                    <div className="mt-3 grid grid-cols-2 gap-3 sm:w-80">
+                      {fotosForm.map((src, idx) => (
+                        <div
+                          key={`${idx}-${src.slice(0, 20)}`}
+                          className="group relative h-24 overflow-hidden rounded-xl border border-neutral-700"
+                        >
+                          <img
+                            src={src}
+                            alt={`Foto ${idx + 1}`}
+                            className="h-full w-full object-cover"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => quitarFoto(idx)}
+                            className="absolute top-1.5 right-1.5 rounded-lg bg-black/75 p-1 text-red-400 transition hover:bg-red-600 hover:text-white"
+                            title="Quitar foto"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* BLOQUEO MANUAL DE FECHAS */}
+                <div className={`rounded-2xl border p-4 ${theme.subCard}`}>
+                  <p className="mb-3 text-xs font-black uppercase">
+                    Bloquear Fechas / Reservas Manuales
+                  </p>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                    <div>
+                      <label
+                        className={`mb-1 block text-[11px] font-bold uppercase ${theme.label}`}
+                      >
+                        Desde
+                      </label>
+                      <input
+                        type="date"
+                        value={reservaDesde}
+                        onChange={(e) => setReservaDesde(e.target.value)}
+                        className={`w-full rounded-xl border p-2 text-xs outline-none focus:border-orange-500 ${theme.dateInput}`}
+                      />
+                    </div>
+
+                    <div>
+                      <label
+                        className={`mb-1 block text-[11px] font-bold uppercase ${theme.label}`}
+                      >
+                        Hasta
+                      </label>
+                      <input
+                        type="date"
+                        value={reservaHasta}
+                        onChange={(e) => setReservaHasta(e.target.value)}
+                        className={`w-full rounded-xl border p-2 text-xs outline-none focus:border-orange-500 ${theme.dateInput}`}
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={agregarReservaAlForm}
+                      className={`rounded-xl border px-3.5 py-2 text-xs font-bold transition ${theme.btnSecondary}`}
+                    >
+                      Agregar rango
+                    </button>
+                  </div>
+
+                  {avisoReserva && (
+                    <p className="mt-2 text-xs font-semibold text-amber-400">
+                      {avisoReserva}
+                    </p>
+                  )}
+
+                  {Array.isArray(form.reservas) && form.reservas.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {form.reservas.map((r, idx) => (
+                        <span
+                          key={`${r.desde}-${r.hasta}-${idx}`}
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-orange-500/30 bg-orange-500/10 px-3 py-1.5 text-xs font-bold text-orange-300"
+                        >
+                          <span>
+                            {r.desde} → {r.hasta}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => quitarReserva(idx)}
+                            className="text-neutral-300 hover:text-red-400"
+                            aria-label="Quitar rango"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 <button
                   type="submit"
                   disabled={guardando}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400 disabled:opacity-60 sm:w-auto"
+                  className="w-full rounded-2xl bg-orange-500 py-3.5 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400 disabled:opacity-60"
                 >
-                  <Plus className="h-4 w-4" />
-                  <span>
-                    {guardando
-                      ? "GUARDANDO..."
-                      : editandoId
-                      ? "GUARDAR CAMBIOS"
-                      : "GUARDAR EN FLOTA"}
-                  </span>
+                  {guardando
+                    ? "Guardando..."
+                    : editandoId
+                    ? "Guardar Cambios del Vehículo"
+                    : "Publicar Vehículo en Flota"}
                 </button>
+              </form>
+            </section>
+
+            {/* FLOTA REGISTRADA */}
+            <section className={`rounded-3xl border p-5 sm:p-6 ${theme.card}`}>
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Car className="h-5 w-5 text-orange-500" />
+                  <h2 className="text-base font-black tracking-wider uppercase sm:text-lg">
+                    Flota Registrada ({vehiculos.length})
+                  </h2>
+                </div>
               </div>
-            </form>
-          </div>
 
-          {/* RESERVAS PENDIENTES */}
-          {reservasPendientes.length > 0 && (
-            <div className="rounded-3xl border border-amber-500/40 bg-amber-500/5 p-5">
-              <h2 className="mb-3 flex items-center gap-2 text-xs font-black tracking-wider text-amber-400 uppercase">
-                <Calendar className="h-4 w-4" />
-                <span>Reservas por Confirmar ({reservasPendientes.length})</span>
-              </h2>
+              {loading ? (
+                <p className={`text-xs ${theme.muted}`}>Cargando flota...</p>
+              ) : vehiculos.length === 0 ? (
+                <p className={`text-xs ${theme.muted}`}>
+                  No hay vehículos registrados todavía.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {vehiculos.map((v) => {
+                    const fotosVehiculo =
+                      Array.isArray(v.imagenes) && v.imagenes.length > 0
+                        ? v.imagenes.filter(Boolean)
+                        : v.imagenUrl
+                        ? [v.imagenUrl]
+                        : [];
+                    const calendarioAbierto = calendarioAbiertoId === v.id;
+                    const ocupadosSet = obtenerDiasOcupadosSet(v.reservas);
 
-              <div className="space-y-3">
-                {reservasPendientes.map((res) => (
-                  <div
-                    key={res.id}
-                    className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 ${theme.card}`}
-                  >
-                    <div className="text-xs">
-                      <p className="font-black">
-                        {res.marca} {res.modelo}{" "}
-                        <span className="ml-1 text-orange-400">
-                          (${res.monto} USD · {res.dias} día
-                          {res.dias === 1 ? "" : "s"})
-                        </span>
-                      </p>
-                      <p className={`mt-0.5 ${theme.muted}`}>
-                        Renta:{" "}
-                        <span className="font-semibold">
-                          {res.desde} → {res.hasta}
-                        </span>{" "}
-                        · Disponible:{" "}
-                        <span className="font-semibold text-emerald-400">
-                          {res.habilDesde || sumarDiasISO(res.hasta, 2)}
-                        </span>
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={confirmandoId === res.id}
-                        onClick={() => confirmarReservaPendiente(res)}
-                        className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-black text-black transition hover:bg-emerald-400 disabled:opacity-50"
+                    return (
+                      <div
+                        key={v.id}
+                        className={`rounded-2xl border p-4 ${theme.subCard}`}
                       >
-                        {confirmandoId === res.id
-                          ? "Confirmando..."
-                          : "Confirmar Renta"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => descartarReservaPendiente(res.id)}
-                        className={`rounded-xl border px-3 py-2 text-xs font-semibold transition hover:border-red-500 hover:text-red-400 ${theme.btnSecondary}`}
-                      >
-                        Descartar
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* SECCIÓN INFERIOR: CATÁLOGO / FLOTA REGISTRADA */}
-          <div className={`rounded-3xl border p-5 sm:p-7 ${theme.card}`}>
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-black tracking-wider uppercase">
-                Catálogo y Flota ({vehiculos.length})
-              </h2>
-
-              <button
-                type="button"
-                onClick={() => {
-                  cargarLocalStorage();
-                  cargarVehiculos();
-                }}
-                className={`flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition hover:border-orange-500 hover:text-orange-400 ${theme.subCard} ${theme.label}`}
-              >
-                <RefreshCw className="h-3.5 w-3.5" /> Actualizar
-              </button>
-            </div>
-
-            {loading ? (
-              <div className={`py-12 text-center text-xs ${theme.muted}`}>
-                Cargando vehículos...
-              </div>
-            ) : vehiculos.length === 0 ? (
-              <div
-                className={`rounded-2xl border border-dashed py-12 text-center text-xs ${theme.subCard} ${theme.muted}`}
-              >
-                Aún no hay vehículos registrados. Usa el formulario de arriba para
-                agregar el primero.
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {vehiculos.map((v) => {
-                  const fotosVehiculo =
-                    Array.isArray(v.imagenes) && v.imagenes.length > 0
-                      ? v.imagenes.filter(Boolean)
-                      : v.imagenUrl
-                      ? [v.imagenUrl]
-                      : [];
-                  const gananciaAcumulada =
-                    Number(gananciasPorVehiculo[v.id]) || 0;
-                  const diasOcupadosSet = obtenerDiasOcupadosSet(v.reservas);
-                  const calAbierto = calendarioAbiertoId === v.id;
-
-                  return (
-                    <div
-                      key={v.id}
-                      className={`space-y-3.5 rounded-2xl border p-4 sm:p-5 transition hover:border-neutral-600 ${theme.subCard}`}
-                    >
-                      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                        <div className="flex items-start gap-3.5 sm:items-center sm:gap-4">
-                          <button
-                            type="button"
-                            disabled={fotosVehiculo.length === 0}
-                            onClick={() =>
-                              setVisorFotos({
-                                titulo: `${v.marca} ${v.modelo}`.trim(),
-                                subtitulo: `${v.año || "S/A"} · ${
-                                  v.categoría || "Vehículo"
-                                } · $${v.precioDiario}/día`,
-                                fotos: fotosVehiculo,
-                                index: 0,
-                              })
-                            }
-                            className={`group relative flex h-24 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border sm:h-20 sm:w-28 ${theme.card} ${
-                              fotosVehiculo.length > 0
-                                ? "cursor-pointer hover:border-orange-500"
-                                : "cursor-default"
-                            }`}
-                            title={
-                              fotosVehiculo.length > 0
-                                ? "Ver vehículo en pantalla grande"
-                                : "Sin fotos"
-                            }
-                          >
-                            {fotosVehiculo[0] ? (
-                              <>
+                        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-center gap-3.5">
+                            <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-neutral-700 bg-[#0a0a0a]">
+                              {fotosVehiculo[0] ? (
                                 <img
                                   src={fotosVehiculo[0]}
                                   alt={`${v.marca} ${v.modelo}`}
-                                  className="h-full w-full object-cover transition duration-200 group-hover:scale-105"
+                                  className="h-full w-full object-cover"
                                 />
-                                <span className="right-1 bottom-1 absolute flex items-center gap-0.5 rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-bold text-orange-400">
-                                  <Maximize2 className="h-2.5 w-2.5" />
-                                  Grande
-                                </span>
-                              </>
-                            ) : (
-                              <Car className="h-7 w-7 text-neutral-500" />
-                            )}
-                          </button>
-
-                          <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="text-sm font-black">
-                                {v.marca} {v.modelo}
-                              </h3>
-                              <span className={`text-xs ${theme.muted}`}>
-                                ({v.año || "S/A"})
-                              </span>
-                              <span className="rounded-full bg-orange-500/15 px-2.5 py-0.5 text-[11px] font-bold text-orange-400">
-                                ${v.precioDiario}/día
-                              </span>
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-[10px] text-neutral-500">
+                                  Sin foto
+                                </div>
+                              )}
+                              {fotosVehiculo.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setVisorFotos({
+                                      fotos: fotosVehiculo,
+                                      index: 0,
+                                      titulo: `${v.marca} ${v.modelo}`,
+                                      subtitulo: v.año || "",
+                                    })
+                                  }
+                                  className="absolute right-1 bottom-1 rounded-md bg-black/75 p-1 text-white hover:text-orange-400"
+                                  title="Ver en pantalla grande"
+                                >
+                                  <Maximize2 className="h-3 w-3" />
+                                </button>
+                              )}
                             </div>
 
-                            <p className={`mt-1 text-xs ${theme.muted}`}>
-                              {v.categoría} · {v.transmisión} · {v.combustible}{" "}
-                              · {v.pasajeros} pas.
-                            </p>
-
-                            <p className="mt-1 text-[11px] font-semibold text-emerald-400">
-                              Ganancia registrada: ${gananciaAcumulada} USD
-                            </p>
+                            <div>
+                              <h3 className="text-sm font-black uppercase">
+                                {v.marca} {v.modelo}{" "}
+                                {v.año ? (
+                                  <span className={`font-semibold ${theme.muted}`}>
+                                    ({v.año})
+                                  </span>
+                                ) : null}
+                              </h3>
+                              <p className={`text-xs ${theme.muted}`}>
+                                {v.categoría || "Vehículo"} · $
+                                {Number(v.precioDiario) || 0}/día ·{" "}
+                                {Array.isArray(v.reservas)
+                                  ? v.reservas.length
+                                  : 0}{" "}
+                                reserva(s)
+                              </p>
+                            </div>
                           </div>
-                        </div>
 
-                        <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCalendarioAbiertoId((prev) =>
-                                prev === v.id ? null : v.id
-                              )
-                            }
-                            className={`flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold transition ${
-                              calAbierto
-                                ? "border-orange-500 bg-orange-500 text-black"
-                                : theme.btnSecondary
-                            }`}
-                            title="Ver días ocupados tachados"
-                          >
-                            <Calendar className="h-3.5 w-3.5" />
-                            <span>Fechas</span>
-                            {calAbierto ? (
-                              <ChevronUp className="h-3.5 w-3.5" />
-                            ) : (
-                              <ChevronDown className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-
-                          <select
-                            value={v.estado || "Disponible"}
-                            onChange={(e) =>
-                              handleCambioEstadoRapido(v.id, e.target.value)
-                            }
-                            className={`rounded-xl border px-3 py-2 text-xs font-semibold outline-none focus:border-orange-500 ${theme.input}`}
-                          >
-                            {ESTADOS.map((est) => (
-                              <option key={est} value={est}>
-                                {est}
-                              </option>
-                            ))}
-                          </select>
-
-                          <button
-                            type="button"
-                            onClick={() => handleStartEdit(v)}
-                            className={`rounded-xl border p-2.5 transition hover:border-orange-500 hover:text-orange-400 ${theme.btnSecondary}`}
-                            title="Editar vehículo"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(v.id)}
-                            className={`rounded-xl border p-2.5 transition hover:border-red-500 hover:text-red-400 ${theme.btnSecondary}`}
-                            title="Eliminar vehículo"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* DESPLIEGUE DE DÍAS TACHADOS SOLO CUANDO SE PULSA "FECHAS" */}
-                      {calAbierto && diasDelMes.length > 0 && (
-                        <div
-                          className={`space-y-2.5 rounded-xl border p-3.5 ${theme.card}`}
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[10px] font-extrabold tracking-wider text-orange-500 uppercase">
-                              Días no disponibles (tachados)
-                            </span>
-                            <input
-                              type="month"
-                              value={mesDisponibilidad}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <select
+                              value={v.estado || "Disponible"}
                               onChange={(e) =>
-                                setMesDisponibilidad(e.target.value)
+                                handleCambioEstadoRapido(v.id, e.target.value)
                               }
-                              className={`rounded-lg border px-2 py-1 text-[11px] font-bold outline-none focus:border-orange-500 ${theme.dateInput}`}
-                              aria-label="Seleccionar mes"
-                            />
-                          </div>
+                              className={`rounded-xl border px-2.5 py-1.5 text-xs font-bold outline-none focus:border-orange-500 ${theme.input}`}
+                            >
+                              {ESTADOS.map((est) => (
+                                <option key={est} value={est}>
+                                  {est}
+                                </option>
+                              ))}
+                            </select>
 
-                          <div className="flex flex-wrap gap-1.5">
-                            {diasDelMes.map((dia) => {
-                              const noDisponible = diasOcupadosSet.has(
-                                dia.iso
-                              );
-                              return (
-                                <span
-                                  key={dia.iso}
-                                  title={
-                                    noDisponible
-                                      ? `${dia.iso} — No disponible`
-                                      : `${dia.iso} — Disponible`
-                                  }
-                                  className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-[11px] font-bold ${
-                                    noDisponible
-                                      ? "border border-red-500/40 bg-red-500/15 text-red-400 line-through decoration-red-400 decoration-2 opacity-80"
-                                      : `border ${theme.subCard} ${theme.label}`
-                                  }`}
-                                >
-                                  {dia.numero}
-                                </span>
-                              );
-                            })}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCalendarioAbiertoId(
+                                  calendarioAbierto ? null : v.id
+                                )
+                              }
+                              className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${theme.btnSecondary}`}
+                            >
+                              <Calendar className="h-3.5 w-3.5 text-orange-500" />
+                              <span>Agenda</span>
+                              {calendarioAbierto ? (
+                                <ChevronUp className="h-3.5 w-3.5" />
+                              ) : (
+                                <ChevronDown className="h-3.5 w-3.5" />
+                              )}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleStartEdit(v)}
+                              className={`flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${theme.btnSecondary}`}
+                            >
+                              <Edit className="h-3.5 w-3.5 text-orange-500" />
+                              <span>Editar</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(v.id)}
+                              className="flex items-center gap-1 rounded-xl border border-red-900/60 bg-red-950/30 px-2.5 py-1.5 text-xs font-bold text-red-400 transition hover:bg-red-600 hover:text-white"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>Eliminar</span>
+                            </button>
                           </div>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+
+                        {calendarioAbierto && (
+                          <div className="mt-4 border-t border-neutral-800/50 pt-4">
+                            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-black text-orange-400 uppercase">
+                                Disponibilidad del vehículo
+                              </span>
+                              <input
+                                type="month"
+                                value={mesDisponibilidad}
+                                onChange={(e) =>
+                                  setMesDisponibilidad(e.target.value)
+                                }
+                                className={`rounded-xl border px-2.5 py-1 text-xs font-bold outline-none focus:border-orange-500 ${theme.dateInput}`}
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
+                              {diasDelMes.map((dia) => {
+                                const ocupado = ocupadosSet.has(dia.iso);
+                                return (
+                                  <div
+                                    key={dia.iso}
+                                    title={
+                                      ocupado
+                                        ? `${dia.iso} — Ocupado`
+                                        : `${dia.iso} — Disponible`
+                                    }
+                                    className={`rounded-lg py-1.5 text-[11px] font-bold ${
+                                      ocupado
+                                        ? "bg-red-500/20 text-red-400 line-through"
+                                        : "bg-emerald-500/10 text-emerald-400"
+                                    }`}
+                                  >
+                                    {dia.numero}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
           </div>
-        </section>
-      )}
+        )}
+      </div>
     </main>
   );
-}// 1. Imports
-import {
-  getVehiculos,
-  addVehiculo,
-  updateVehiculo,
-  deleteVehiculo,
-  getSolicitudesAlquiler,
-  eliminarSolicitudAlquiler,
-} from "../../src/services/vehiculos";
-
-// 2. Estado y carga dentro de AdminPage()
-const [solicitudes, setSolicitudes] = useState([]);
-
-const cargarDatosFirebase = async () => {
-  try {
-    setLoading(true);
-    const [dataVehiculos, dataSolicitudes] = await Promise.all([
-      getVehiculos(),
-      getSolicitudesAlquiler(),
-    ]);
-    setVehiculos(Array.isArray(dataVehiculos) ? dataVehiculos : []);
-    setSolicitudes(Array.isArray(dataSolicitudes) ? dataSolicitudes : []);
-  } catch (error) {
-    console.error("Error al cargar datos de Firebase:", error);
-  } finally {
-    setLoading(false);
-  }
-};
-
-// 3. Confirmar o descartar solicitud
-const confirmarSolicitudAlquiler = async (solicitud) => {
-  const objetivo = vehiculos.find(
-    (v) =>
-      v.id === solicitud.vehiculoId ||
-      `${v.marca || ""} ${v.modelo || ""}`.trim().toLowerCase() ===
-        `${solicitud.marca || ""} ${solicitud.modelo || ""}`
-          .trim()
-          .toLowerCase()
-  );
-
-  if (!objetivo) {
-    alert("No se encontró el vehículo asociado a esta solicitud.");
-    return;
-  }
-
-  try {
-    setConfirmandoId(solicitud.id);
-    const reservasActualizadas = [
-      ...(Array.isArray(objetivo.reservas) ? objetivo.reservas : []),
-      {
-        desde: solicitud.desde,
-        hasta: solicitud.hasta,
-        habilDesde:
-          solicitud.habilDesde || sumarDiasISO(solicitud.hasta, 2),
-      },
-    ];
-
-    await updateVehiculo(objetivo.id, {
-      reservas: reservasActualizadas,
-      estado: "Rentado",
-    });
-
-    const monto =
-      Number(solicitud.monto) ||
-      (Number(solicitud.dias) || 0) * (Number(objetivo.precioDiario) || 0);
-    const prevGanancia = Number(gananciasPorVehiculo[objetivo.id]) || 0;
-    const nuevasGanancias = {
-      ...gananciasPorVehiculo,
-      [objetivo.id]: prevGanancia + monto,
-    };
-    setGananciasPorVehiculo(nuevasGanancias);
-    localStorage.setItem(
-      STORAGE_GANANCIAS_KEY,
-      JSON.stringify(nuevasGanancias)
-    );
-
-    const mesIngreso = (
-      solicitud.desde || new Date().toISOString().slice(0, 10)
-    ).slice(0, 7);
-    const nuevoRegistro = {
-      id: Date.now().toString(),
-      vehiculoId: objetivo.id,
-      vehiculoNombre: `${objetivo.marca} ${objetivo.modelo}`.trim(),
-      mes: mesIngreso,
-      monto,
-      desde: solicitud.desde,
-      hasta: solicitud.hasta,
-    };
-    const nuevoHistorial = [nuevoRegistro, ...historialGanancias];
-    setHistorialGanancias(nuevoHistorial);
-    localStorage.setItem(
-      STORAGE_HISTORIAL_GANANCIAS_KEY,
-      JSON.stringify(nuevoHistorial)
-    );
-
-    await eliminarSolicitudAlquiler(solicitud.id);
-    await cargarDatosFirebase();
-  } catch (error) {
-    console.error("Error al confirmar solicitud:", error);
-  } finally {
-    setConfirmandoId(null);
-  }
-};
-
-const descartarSolicitudAlquiler = async (id) => {
-  try {
-    await eliminarSolicitudAlquiler(id);
-    setSolicitudes((prev) => prev.filter((s) => s.id !== id));
-  } catch (error) {
-    console.error("Error al descartar solicitud:", error);
-  }
-};
+}

@@ -2012,4 +2012,115 @@ export default function AdminPage() {
       )}
     </main>
   );
-}
+}// 1. Imports
+import {
+  getVehiculos,
+  addVehiculo,
+  updateVehiculo,
+  deleteVehiculo,
+  getSolicitudesAlquiler,
+  eliminarSolicitudAlquiler,
+} from "../../src/services/vehiculos";
+
+// 2. Estado y carga dentro de AdminPage()
+const [solicitudes, setSolicitudes] = useState([]);
+
+const cargarDatosFirebase = async () => {
+  try {
+    setLoading(true);
+    const [dataVehiculos, dataSolicitudes] = await Promise.all([
+      getVehiculos(),
+      getSolicitudesAlquiler(),
+    ]);
+    setVehiculos(Array.isArray(dataVehiculos) ? dataVehiculos : []);
+    setSolicitudes(Array.isArray(dataSolicitudes) ? dataSolicitudes : []);
+  } catch (error) {
+    console.error("Error al cargar datos de Firebase:", error);
+  } finally {
+    setLoading(false);
+  }
+};
+
+// 3. Confirmar o descartar solicitud
+const confirmarSolicitudAlquiler = async (solicitud) => {
+  const objetivo = vehiculos.find(
+    (v) =>
+      v.id === solicitud.vehiculoId ||
+      `${v.marca || ""} ${v.modelo || ""}`.trim().toLowerCase() ===
+        `${solicitud.marca || ""} ${solicitud.modelo || ""}`
+          .trim()
+          .toLowerCase()
+  );
+
+  if (!objetivo) {
+    alert("No se encontró el vehículo asociado a esta solicitud.");
+    return;
+  }
+
+  try {
+    setConfirmandoId(solicitud.id);
+    const reservasActualizadas = [
+      ...(Array.isArray(objetivo.reservas) ? objetivo.reservas : []),
+      {
+        desde: solicitud.desde,
+        hasta: solicitud.hasta,
+        habilDesde:
+          solicitud.habilDesde || sumarDiasISO(solicitud.hasta, 2),
+      },
+    ];
+
+    await updateVehiculo(objetivo.id, {
+      reservas: reservasActualizadas,
+      estado: "Rentado",
+    });
+
+    const monto =
+      Number(solicitud.monto) ||
+      (Number(solicitud.dias) || 0) * (Number(objetivo.precioDiario) || 0);
+    const prevGanancia = Number(gananciasPorVehiculo[objetivo.id]) || 0;
+    const nuevasGanancias = {
+      ...gananciasPorVehiculo,
+      [objetivo.id]: prevGanancia + monto,
+    };
+    setGananciasPorVehiculo(nuevasGanancias);
+    localStorage.setItem(
+      STORAGE_GANANCIAS_KEY,
+      JSON.stringify(nuevasGanancias)
+    );
+
+    const mesIngreso = (
+      solicitud.desde || new Date().toISOString().slice(0, 10)
+    ).slice(0, 7);
+    const nuevoRegistro = {
+      id: Date.now().toString(),
+      vehiculoId: objetivo.id,
+      vehiculoNombre: `${objetivo.marca} ${objetivo.modelo}`.trim(),
+      mes: mesIngreso,
+      monto,
+      desde: solicitud.desde,
+      hasta: solicitud.hasta,
+    };
+    const nuevoHistorial = [nuevoRegistro, ...historialGanancias];
+    setHistorialGanancias(nuevoHistorial);
+    localStorage.setItem(
+      STORAGE_HISTORIAL_GANANCIAS_KEY,
+      JSON.stringify(nuevoHistorial)
+    );
+
+    await eliminarSolicitudAlquiler(solicitud.id);
+    await cargarDatosFirebase();
+  } catch (error) {
+    console.error("Error al confirmar solicitud:", error);
+  } finally {
+    setConfirmandoId(null);
+  }
+};
+
+const descartarSolicitudAlquiler = async (id) => {
+  try {
+    await eliminarSolicitudAlquiler(id);
+    setSolicitudes((prev) => prev.filter((s) => s.id !== id));
+  } catch (error) {
+    console.error("Error al descartar solicitud:", error);
+  }
+};

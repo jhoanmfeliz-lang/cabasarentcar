@@ -1,63 +1,83 @@
-import { db } from "../lib/firebase";
 import {
   collection,
-  getDocs,
   addDoc,
+  getDocs,
   updateDoc,
   deleteDoc,
   doc,
+  query,
+  orderBy,
   serverTimestamp,
 } from "firebase/firestore";
+import { db } from "../firebase/config";
 
-const COLLECTION_NAME = "vehiculos";
+const COLECCION_VEHICULOS = "vehiculos";
+const COLECCION_SOLICITUDES = "solicitudes_alquiler";
 
 export async function getVehiculos() {
-  const querySnapshot = await getDocs(collection(db, COLLECTION_NAME));
-  return querySnapshot.docs.map((item) => ({
-    id: item.id,
-    ...item.data(),
-  }));
+  const snap = await getDocs(collection(db, COLECCION_VEHICULOS));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
-export async function addVehiculo(vehiculoData) {
-  const docRef = await addDoc(collection(db, COLLECTION_NAME), {
-    marca: vehiculoData.marca?.trim() || "",
-    modelo: vehiculoData.modelo?.trim() || "",
-    año: Number(vehiculoData.año) || new Date().getFullYear(),
-    categoría: vehiculoData.categoría || "Sedán",
-    transmisión: vehiculoData.transmisión || "Automática",
-    combustible: vehiculoData.combustible || "Gasolina",
-    pasajeros: Number(vehiculoData.pasajeros) || 5,
-    precioDiario: Number(vehiculoData.precioDiario) || 50,
-    estado: vehiculoData.estado || "Disponible",
-    imagenUrl: vehiculoData.imagenUrl || "",
-    imagenes: Array.isArray(vehiculoData.imagenes) ? vehiculoData.imagenes : [],
-    reservas: Array.isArray(vehiculoData.reservas) ? vehiculoData.reservas : [],
-    createdAt: serverTimestamp(),
+export async function addVehiculo(vehiculo) {
+  const docRef = await addDoc(collection(db, COLECCION_VEHICULOS), {
+    ...vehiculo,
+    creadoEn: new Date().toISOString(),
   });
-
-  return docRef.id;
+  return { id: docRef.id, ...vehiculo };
 }
 
-export async function updateVehiculo(id, vehiculoData) {
-  const docRef = doc(db, COLLECTION_NAME, id);
-  const dataToUpdate = { ...vehiculoData };
-
-  if (dataToUpdate.año) dataToUpdate.año = Number(dataToUpdate.año);
-  if (dataToUpdate.pasajeros) dataToUpdate.pasajeros = Number(dataToUpdate.pasajeros);
-  if (dataToUpdate.precioDiario) dataToUpdate.precioDiario = Number(dataToUpdate.precioDiario);
-
-  await updateDoc(docRef, dataToUpdate);
-}
-
-export async function updateEstadoVehiculo(id, nuevoEstado) {
-  const docRef = doc(db, COLLECTION_NAME, id);
-  await updateDoc(docRef, {
-    estado: nuevoEstado,
-  });
+export async function updateVehiculo(id, cambios) {
+  if (!id) return null;
+  const ref = doc(db, COLECCION_VEHICULOS, id);
+  await updateDoc(ref, cambios);
+  return { id, ...cambios };
 }
 
 export async function deleteVehiculo(id) {
-  const docRef = doc(db, COLLECTION_NAME, id);
-  await deleteDoc(docRef);
+  if (!id) return false;
+  await deleteDoc(doc(db, COLECCION_VEHICULOS, id));
+  return true;
+}
+
+export async function crearSolicitudAlquiler(solicitud) {
+  const payload = {
+    vehiculoId: solicitud?.vehiculoId || null,
+    marca: solicitud?.marca || "",
+    modelo: solicitud?.modelo || "",
+    año: solicitud?.año || "",
+    precioDiario: Number(solicitud?.precioDiario) || 0,
+    desde: solicitud?.desde || "",
+    hasta: solicitud?.hasta || "",
+    habilDesde: solicitud?.habilDesde || "",
+    dias: Number(solicitud?.dias) || 0,
+    monto: Number(solicitud?.monto) || 0,
+    lugarEntrega: solicitud?.lugarEntrega || "",
+    estado: solicitud?.estado || "Pendiente",
+    creadoEn: solicitud?.creadoEn || new Date().toISOString(),
+    timestamp: serverTimestamp(),
+  };
+
+  const docRef = await addDoc(collection(db, COLECCION_SOLICITUDES), payload);
+  return { id: docRef.id, ...payload };
+}
+
+export async function getSolicitudesAlquiler() {
+  try {
+    const q = query(
+      collection(db, COLECCION_SOLICITUDES),
+      orderBy("creadoEn", "desc")
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch {
+    const snap = await getDocs(collection(db, COLECCION_SOLICITUDES));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+}
+
+export async function eliminarSolicitudAlquiler(id) {
+  if (!id) return false;
+  await deleteDoc(doc(db, COLECCION_SOLICITUDES, id));
+  return true;
 }

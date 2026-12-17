@@ -12,13 +12,15 @@ import {
   Users,
   Fuel,
   Settings,
+  CheckCircle2,
 } from "lucide-react";
+import { crearSolicitudAlquiler } from "../services/vehiculos";
 
 export const STORAGE_RESERVAS_PENDIENTES_KEY =
   "cabassa_reservas_pendientes_confirmacion";
 
-// Número de WhatsApp: +1 (809) 253-3210
-const WHATSAPP_NUMERO = "18092533210";
+const WHATSAPP_NUMERO =
+  process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "18092533210";
 
 const DIAS_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const MESES_ES = [
@@ -51,7 +53,7 @@ function obtenerDiasOcupadosSet(reservas = []) {
     if (!r?.desde || !r?.hasta) return;
     const finConBuffer = r.habilDesde
       ? sumarDiasISO(r.habilDesde, -1)
-      : sumarDiasISO(r.hasta, 1);
+      : sumarDiasISO(r.hasta, 2);
 
     let actual = r.desde;
     let guard = 0;
@@ -103,6 +105,8 @@ export default function CarCard({
 
   const [fotoIndex, setFotoIndex] = useState(0);
   const [agendaAbierta, setAgendaAbierta] = useState(abrirAgendaPorDefecto);
+  const [enviandoSolicitud, setEnviandoSolicitud] = useState(false);
+  const [solicitudEnviada, setSolicitudEnviada] = useState(false);
 
   const hoy = useMemo(() => new Date(), []);
   const [mesVista, setMesVista] = useState({
@@ -165,50 +169,76 @@ export default function CarCard({
     });
   };
 
-  const handleSolicitarWhatsApp = (e) => {
-    e.preventDefault();
-    if (!desde || !hasta || hasta < desde) return;
-
-    try {
-      const prevPendientes = JSON.parse(
-        localStorage.getItem(STORAGE_RESERVAS_PENDIENTES_KEY) || "[]"
-      );
-      const lista = Array.isArray(prevPendientes) ? prevPendientes : [];
-      lista.push({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        vehiculoId: vehiculo?.id,
-        marca: vehiculo?.marca || "",
-        modelo: vehiculo?.modelo || "",
-        desde,
-        hasta,
-        habilDesde: sumarDiasISO(hasta, 2),
-        dias: diasCalculados,
-        monto: montoTotal,
-      });
-      localStorage.setItem(
-        STORAGE_RESERVAS_PENDIENTES_KEY,
-        JSON.stringify(lista)
-      );
-    } catch {
-      // Ignorar errores de almacenamiento local
-    }
-
+  const urlWhatsApp = useMemo(() => {
     const nombreVehiculo = `${vehiculo?.marca || ""} ${vehiculo?.modelo || ""} ${
       vehiculo?.año || ""
     }`.trim();
     const lineas = [
-      `Hola, quiero consultar disponibilidad para *${nombreVehiculo}* ($${precioDiario}/día).`,
-      `Desde: *${desde}*`,
-      `Hasta (entrega): *${hasta}*`,
+      `Hola, quiero consultar disponibilidad para ${nombreVehiculo} ($${precioDiario}/dia).`,
+      desde ? `Desde: ${desde}` : "",
+      hasta ? `Hasta (entrega): ${hasta}` : "",
       diasCalculados > 0
-        ? `Días estimados: *${diasCalculados}* | Total estimado: *$${montoTotal} USD*`
+        ? `Dias estimados: ${diasCalculados} | Total estimado: $${montoTotal} USD`
         : "",
-      notaEntrega.trim() ? `Lugar de entrega: *${notaEntrega.trim()}*` : "",
+      notaEntrega.trim() ? `Lugar de entrega: ${notaEntrega.trim()}` : "",
     ].filter(Boolean);
 
-    const numeroLimpio = WHATSAPP_NUMERO.replace(/\D/g, "");
+    const numeroLimpio = String(WHATSAPP_NUMERO).replace(/\D/g, "");
     const textoEncoded = encodeURIComponent(lineas.join("\n"));
-    const urlWhatsApp = `https://api.whatsapp.com/send?phone=${numeroLimpio}&text=${textoEncoded}`;
+    return `https://wa.me/${numeroLimpio}?text=${textoEncoded}`;
+  }, [
+    vehiculo,
+    precioDiario,
+    desde,
+    hasta,
+    diasCalculados,
+    montoTotal,
+    notaEntrega,
+  ]);
+
+  const registrarSolicitud = async () => {
+    if (!desde || !hasta || hasta < desde) return;
+
+    const nuevaSolicitud = {
+      vehiculoId: vehiculo?.id || null,
+      marca: vehiculo?.marca || "",
+      modelo: vehiculo?.modelo || "",
+      año: vehiculo?.año || "",
+      precioDiario,
+      desde,
+      hasta,
+      habilDesde: sumarDiasISO(hasta, 2),
+      dias: diasCalculados,
+      monto: montoTotal,
+      lugarEntrega: notaEntrega.trim(),
+      estado: "Pendiente",
+      creadoEn: new Date().toISOString(),
+    };
+
+    try {
+      const creada = await crearSolicitudAlquiler(nuevaSolicitud);
+      const prevPendientes = JSON.parse(
+        localStorage.getItem(STORAGE_RESERVAS_PENDIENTES_KEY) || "[]"
+      );
+      const lista = Array.isArray(prevPendientes) ? prevPendientes : [];
+      lista.push({ ...nuevaSolicitud, id: creada?.id || `${Date.now()}` });
+      localStorage.setItem(
+        STORAGE_RESERVAS_PENDIENTES_KEY,
+        JSON.stringify(lista)
+      );
+    } catch (err) {
+      console.error("Error al guardar solicitud en Firebase:", err);
+    }
+  };
+
+  const handleSolicitarWhatsApp = async (e) => {
+    e.preventDefault();
+    if (!desde || !hasta || hasta < desde || enviandoSolicitud) return;
+
+    setEnviandoSolicitud(true);
+    await registrarSolicitud();
+    setSolicitudEnviada(true);
+    setEnviandoSolicitud(false);
 
     const nuevaVentana = window.open(
       urlWhatsApp,
@@ -226,7 +256,6 @@ export default function CarCard({
   return (
     <article className="flex flex-col justify-between overflow-hidden rounded-3xl border border-neutral-800/90 bg-[#0d0d0d] text-white shadow-xl">
       <div>
-        {/* FOTO DEL VEHÍCULO */}
         <div className="relative h-60 w-full overflow-hidden bg-[#141414]">
           {vehiculo?.categoría && (
             <span className="absolute top-3 left-3 z-10 rounded-full bg-orange-500 px-3 py-1 text-[11px] font-black tracking-wider text-black uppercase">
@@ -274,7 +303,6 @@ export default function CarCard({
           )}
         </div>
 
-        {/* DATOS PRINCIPALES */}
         <div className="p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
@@ -312,7 +340,6 @@ export default function CarCard({
             </div>
           </div>
 
-          {/* BOTÓN PARA DESPLEGAR EL CALENDARIO Y AGENDAR */}
           <button
             type="button"
             onClick={() => setAgendaAbierta((prev) => !prev)}
@@ -329,7 +356,6 @@ export default function CarCard({
             )}
           </button>
 
-          {/* CALENDARIO Y FORMULARIO DESPLEGABLES */}
           {agendaAbierta && (
             <form
               onSubmit={handleSolicitarWhatsApp}
@@ -456,12 +482,24 @@ export default function CarCard({
                 </div>
               )}
 
+              {solicitudEnviada && (
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-400">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <span>Solicitud enviada al panel y abierta en WhatsApp.</span>
+                </div>
+              )}
+
               <button
                 type="submit"
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400"
+                disabled={enviandoSolicitud}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-xs font-black tracking-wider text-black uppercase transition hover:bg-orange-400 disabled:opacity-60"
               >
                 <MessageCircle className="h-4 w-4" />
-                <span>SOLICITAR POR WHATSAPP (+1 809-253-3210)</span>
+                <span>
+                  {enviandoSolicitud
+                    ? "ENVIANDO..."
+                    : "SOLICITAR POR WHATSAPP (+1 809-253-3210)"}
+                </span>
               </button>
             </form>
           )}
